@@ -1,0 +1,52 @@
+name: PaddleMapper
+options: { deploymentTarget: { macOS: "26.0" }, createIntermediateGroups: true }
+packages: { PaddleCore: { path: Core } }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: "1.13"
+    CURRENT_PROJECT_VERSION: "16"
+  configs:
+    Release: { CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO }
+targets:
+  PaddleHelper:
+    type: tool
+    platform: macOS
+    sources: [Helper/main.swift]
+    dependencies: [{ package: PaddleCore }]
+    settings:
+      base:
+        PRODUCT_NAME: local.paddlemapper.helper
+        PRODUCT_MODULE_NAME: PaddleHelper
+        PRODUCT_BUNDLE_IDENTIFIER: local.paddlemapper.helper
+        SKIP_INSTALL: YES
+  PaddleMapper:
+    type: application
+    platform: macOS
+    sources:
+      - { path: App, excludes: [AppIcon.icon, Info.plist] }
+      - { path: App/AppIcon.icon, type: file, buildPhase: resources }
+      - path: Helper/local.paddlemapper.helper.plist
+        buildPhase: { copyFiles: { destination: wrapper, subpath: Contents/Library/LaunchDaemons } }
+    dependencies:
+      - package: PaddleCore
+      - target: PaddleHelper
+        embed: true
+        link: false
+        codeSign: true
+        copy: { destination: executables }
+    settings:
+      base:
+        PRODUCT_NAME: X-Pad Mapper
+        PRODUCT_MODULE_NAME: PaddleMapper
+        PRODUCT_BUNDLE_IDENTIFIER: local.paddlemapper.app
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: App/Info.plist
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Independent and unofficial. Not affiliated with Microsoft."
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+schemes:
+  PaddleMapper:
+    build: { targets: { PaddleMapper: all } }

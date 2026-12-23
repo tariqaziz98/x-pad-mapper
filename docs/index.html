@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-Pad Mapper: set your Elite paddles from a Mac</title>
+<meta name="description" content="A Mac app that changes what the paddles on an Xbox Elite Series 2 do, and the color of its light. Unofficial and open to read on GitHub.">
+<meta property="og:title" content="X-Pad Mapper: set your Elite paddles from a Mac">
+<meta property="og:description" content="A Mac app that changes what the paddles on an Xbox Elite Series 2 do, and the color of its light. Unofficial and open to read on GitHub.">
+<meta property="og:image" content="https://tariqaziz98.github.io/x-pad-mapper/img/share.png">
+<meta property="og:url" content="https://tariqaziz98.github.io/x-pad-mapper/">
+<meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1c1f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top">
+  <a class="name" href="./"><img src="img/icon.svg" width="30" height="30" alt="">X-Pad Mapper</a>
+  <a href="manual.html">Manual</a>
+  <a href="https://github.com/tariqaziz98/x-pad-mapper">GitHub</a>
+</header>
+<main id="main">
+<div class="wrap intro">
+  <h1>Set your Elite paddles from a Mac</h1>
+  <div>
+    <p>X-Pad Mapper changes what the four back paddles on an Xbox Elite Series 2 do, and the color of its light. Settings are stored on the controller, in its three profiles.</p>
+    <div class="actions"><a class="button" href="https://github.com/tariqaziz98/x-pad-mapper">Get it on GitHub</a><a class="button quiet" href="manual.html">Read the manual</a></div>
+  </div>
+</div>
+
+<section class="wrap demo" aria-label="Try the paddle picker">
+  <div class="stage">
+    <div class="model">
+      <picture class="on" data-n="1"><source srcset="img/back-p1-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/back-p1-light.webp" width="1504" height="1120" alt="The back of the controller, with its four paddles"></picture>
+      <picture data-n="2"><source srcset="img/back-p2-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/back-p2-light.webp" width="1504" height="1120" alt=""></picture>
+      <picture data-n="3"><source srcset="img/back-p3-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/back-p3-light.webp" width="1504" height="1120" alt=""></picture>
+      <picture data-n="4"><source srcset="img/back-p4-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/back-p4-light.webp" width="1504" height="1120" alt=""></picture>
+    </div>
+    <svg class="leaders" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line data-n="1" class="on" x1="14.4" y1="48.8" x2="40.7" y2="50.9"/><line data-n="2" x1="14.4" y1="65.3" x2="39.7" y2="60.5"/><line data-n="3" x1="85.6" y1="48.8" x2="59.3" y2="50.9"/><line data-n="4" x1="85.6" y1="65.3" x2="60.3" y2="60.5"/></svg>
+    <button class="key paddle" data-n="1" aria-pressed="true" aria-label="P1, right hand, upper, acts as Y"><small>P1</small><b>Y</b></button>
+    <button class="key paddle" data-n="2" aria-pressed="false" aria-label="P2, right hand, lower, acts as B"><small>P2</small><b>B</b></button>
+    <button class="key paddle" data-n="3" aria-pressed="false" aria-label="P3, left hand, upper, acts as X"><small>P3</small><b>X</b></button>
+    <button class="key paddle" data-n="4" aria-pressed="false" aria-label="P4, left hand, lower, acts as A"><small>P4</small><b>A</b></button>
+  </div>
+  <p class="now" aria-live="polite"><span id="which">P1</span> acts as <b id="what">Y</b></p>
+  <div class="keys" role="group" aria-label="What the paddle acts as">
+    <div><button class="key" data-name="A" data-short="A" aria-pressed="false">A</button><button class="key" data-name="B" data-short="B" aria-pressed="false">B</button><button class="key" data-name="X" data-short="X" aria-pressed="false">X</button><button class="key" data-name="Y" data-short="Y" aria-pressed="true">Y</button></div>
+    <div><button class="key" data-name="D-pad up" data-short="D-pad up" aria-pressed="false" aria-label="D-pad up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button class="key" data-name="D-pad down" data-short="D-pad down" aria-pressed="false" aria-label="D-pad down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button class="key" data-name="D-pad left" data-short="D-pad left" aria-pressed="false" aria-label="D-pad left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="key" data-name="D-pad right" data-short="D-pad right" aria-pressed="false" aria-label="D-pad right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div><button class="key" data-name="LB" data-short="LB" aria-pressed="false">LB</button><button class="key" data-name="RB" data-short="RB" aria-pressed="false">RB</button></div>
+    <div><button class="key" data-name="Left stick click" data-short="Left stick" aria-pressed="false" aria-label="Left stick click">Left stick</button><button class="key" data-name="Right stick click" data-short="Right stick" aria-pressed="false" aria-label="Right stick click">Right stick</button></div>
+    <div><button class="key" data-name="Off" data-short="Off" aria-pressed="false">Off</button></div>
+  </div>
+  <p class="hint">Pick a paddle, then a button. This is only a demo, so your controller stays as it is.</p>
+</section>
+
+<section class="wrap row press">
+  <div>
+    <h2>Press the button you want</h2>
+    <p>Choose a paddle, click Press, then press a button on the controller itself. The paddle takes on that button.</p>
+    <p>Triggers and stick movements can't go on a paddle. If you press one, the app says so and keeps waiting.</p>
+  </div>
+  <img class="shot" src="img/listening.webp" width="1720" height="1304" loading="lazy" alt="The app waiting for a button. The heading reads: Press a button on your controller for P1.">
+</section>
+
+<section class="wrap row saving">
+  <img class="shot" src="img/save.webp" width="1192" height="886" loading="lazy" alt="The save window lists each change with a small diagram: paddle P3 goes from X to D-pad left, and the light from green to blue.">
+  <div>
+    <h2>See every change before it's saved</h2>
+    <p>Nothing reaches the controller until you confirm. The app then reads the settings back to check that they match, and puts the old ones back if they don't.</p>
+    <p>The settings your controller had on the first day are kept as a backup. You can restore them at any time.</p>
+  </div>
+</section>
+
+<section class="wrap row light">
+  <div>
+    <h2>A light color for each profile</h2>
+    <p>Pick one of nine colors or type your own, then set the brightness. The controller shows the color while you choose.</p>
+    <p>The three dashes light up to show which profile you're editing.</p>
+  </div>
+  <picture><source srcset="img/front-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/front-light.webp" width="1504" height="1120" loading="lazy" alt="The front of the controller with its middle button lit green"></picture>
+</section>
+
+<section class="wrap needs">
+  <h2>Before you start</h2>
+  <dl>
+    <div><dt>Controller</dt><dd>Xbox Elite Series 2 with firmware 5.11 to 5.24. So far it has been used with one real controller, on 5.23. On any other firmware the app won't save.</dd></div>
+    <div><dt>Cable</dt><dd>A USB cable that carries data. Changing settings over Bluetooth isn't possible.</dd></div>
+    <div><dt>Mac</dt><dd>Apple silicon with macOS 26 or later.</dd></div>
+    <div><dt>Xcode</dt><dd>There is no ready-made download yet. You build the app yourself with one command, and <a href="manual.html#install">the manual shows how</a>.</dd></div>
+    <div><dt>Not included</dt><dd>Macros, trigger and stick settings, and changing the front buttons.</dd></div>
+  </dl>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>X-Pad Mapper is an independent, unofficial app. It is not affiliated with, endorsed by or sponsored by Microsoft. Xbox and Xbox Elite are trademarks of the Microsoft group of companies, and are used here only to describe compatibility. The app changes settings stored on your controller. Use it at your own risk.</p>
+    <!-- Required by the model's license (CC BY 4.0). Keep it as long as pictures of the model are shown. -->
+    <p>"Xbox Elite Controller" (<a href="https://skfb.ly/6UKzY">https://skfb.ly/6UKzY</a>) by Rusfort is licensed under Creative Commons Attribution (<a href="http://creativecommons.org/licenses/by/4.0/">http://creativecommons.org/licenses/by/4.0/</a>). Changed for this app. The X-Pad logo is our own, added on top of Rusfort's model; it is not part of the original work.</p>
+  </div>
+</footer>
+<script>
+const acts = { 1: ['Y', 'Y'], 2: ['B', 'B'], 3: ['X', 'X'], 4: ['A', 'A'] };   // name, short name
+let paddle = 1;
+const all = s => document.querySelectorAll(s);
+function show() {
+  all('.model picture, .leaders line').forEach(e => e.classList.toggle('on', e.dataset.n == paddle));
+  all('.paddle').forEach(b => {
+    const [name, short] = acts[b.dataset.n];
+    b.setAttribute('aria-pressed', b.dataset.n == paddle);
+    b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/acts as .*/, 'acts as ' + name));
+    b.querySelector('b').textContent = short;
+  });
+  all('.keys .key').forEach(k => k.setAttribute('aria-pressed', k.dataset.name === acts[paddle][0]));
+  document.getElementById('which').textContent = 'P' + paddle;
+  document.getElementById('what').textContent = acts[paddle][0];
+}
+all('.paddle').forEach(b => b.addEventListener('click', () => { paddle = b.dataset.n; show(); }));
+all('.keys .key').forEach(k => k.addEventListener('click', () => { acts[paddle] = [k.dataset.name, k.dataset.short]; show(); }));
+</script>
+</body>
+</html>
