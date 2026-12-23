@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X-Pad Mapper: set your Elite paddles from a Mac</title>
-<meta name="description" content="A Mac app that changes what the paddles on an Xbox Elite Series 2 do, and the color of its light. Unofficial and open to read on GitHub.">
+<meta name="description" content="X-Pad Mapper is a unofficial Mac app. It changes what the paddles on an Xbox Elite Series 2 do, and the color of its light.">
 <meta property="og:title" content="X-Pad Mapper: set your Elite paddles from a Mac">
-<meta property="og:description" content="A Mac app that changes what the paddles on an Xbox Elite Series 2 do, and the color of its light. Unofficial and open to read on GitHub.">
+<meta property="og:description" content="X-Pad Mapper is a unofficial Mac app. It changes what the paddles on an Xbox Elite Series 2 do, and the color of its light.">
 <meta property="og:image" content="https://tariqaziz98.github.io/x-pad-mapper/img/share.png">
 <meta property="og:url" content="https://tariqaziz98.github.io/x-pad-mapper/">
 <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)">
@@ -25,7 +25,7 @@
 <div class="wrap intro">
   <h1>Set your Elite paddles from a Mac</h1>
   <div>
-    <p>X-Pad Mapper changes what the four back paddles on an Xbox Elite Series 2 do, and the color of its light. Settings are stored on the controller, in its three profiles.</p>
+    <p>The Xbox Elite Series 2 controller has four paddles on its back. With X-Pad Mapper, you choose what each paddle does. You can also change the color of the light. The controller keeps your settings.</p>
     <div class="actions"><a class="button" href="https://github.com/tariqaziz98/x-pad-mapper">Get it on GitHub</a><a class="button quiet" href="manual.html">Read the manual</a></div>
   </div>
 </div>
@@ -52,14 +52,14 @@
     <div><button class="key" data-name="Left stick click" data-short="Left stick" aria-pressed="false" aria-label="Left stick click">Left stick</button><button class="key" data-name="Right stick click" data-short="Right stick" aria-pressed="false" aria-label="Right stick click">Right stick</button></div>
     <div><button class="key" data-name="Off" data-short="Off" aria-pressed="false">Off</button></div>
   </div>
-  <p class="hint">Pick a paddle, then a button. This is only a demo, so your controller stays as it is.</p>
+  <p class="hint">Click a paddle. Then click a button. This is a demo. It does not change your controller.</p>
 </section>
 
 <section class="wrap row press">
   <div>
     <h2>Press the button you want</h2>
-    <p>Choose a paddle, click Press, then press a button on the controller itself. The paddle takes on that button.</p>
-    <p>Triggers and stick movements can't go on a paddle. If you press one, the app says so and keeps waiting.</p>
+    <p>Choose a paddle and click Press. Then press a button on your controller. The paddle now does the same as that button.</p>
+    <p>A paddle cannot act as a trigger or a stick movement. If you try one, the app tells you. Then you can press another button.</p>
   </div>
   <img class="shot" src="img/listening.webp" width="1720" height="1304" loading="lazy" alt="The app waiting for a button. The heading reads: Press a button on your controller for P1.">
 </section>
@@ -67,29 +67,29 @@
 <section class="wrap row saving">
   <img class="shot" src="img/save.webp" width="1192" height="886" loading="lazy" alt="The save window lists each change with a small diagram: paddle P3 goes from X to D-pad left, and the light from green to blue.">
   <div>
-    <h2>See every change before it's saved</h2>
-    <p>Nothing reaches the controller until you confirm. The app then reads the settings back to check that they match, and puts the old ones back if they don't.</p>
-    <p>The settings your controller had on the first day are kept as a backup. You can restore them at any time.</p>
+    <h2>See your changes before you save</h2>
+    <p>The app shows you a list of your changes. It saves them only when you say yes. Then it checks that the controller has the right settings. If something is wrong, the app tries to put the old settings back.</p>
+    <p>The app also keeps a copy of the first settings it read from your controller. You can go back to them at any time.</p>
   </div>
 </section>
 
 <section class="wrap row light">
   <div>
     <h2>A light color for each profile</h2>
-    <p>Pick one of nine colors or type your own, then set the brightness. The controller shows the color while you choose.</p>
-    <p>The three dashes light up to show which profile you're editing.</p>
+    <p>A profile is a set of settings. Your controller has three. Each profile can have its own light color and brightness. The controller shows the color while you choose.</p>
+    <p>On the screen, one, two or three small lights show which profile you are changing.</p>
   </div>
   <picture><source srcset="img/front-dark.webp" media="(prefers-color-scheme: dark)"><img src="img/front-light.webp" width="1504" height="1120" loading="lazy" alt="The front of the controller with its middle button lit green"></picture>
 </section>
 
 <section class="wrap needs">
-  <h2>Before you start</h2>
+  <h2>What you need</h2>
   <dl>
-    <div><dt>Controller</dt><dd>Xbox Elite Series 2 with firmware 5.11 to 5.24. So far it has been used with one real controller, on 5.23. On any other firmware the app won't save.</dd></div>
-    <div><dt>Cable</dt><dd>A USB cable that carries data. Changing settings over Bluetooth isn't possible.</dd></div>
-    <div><dt>Mac</dt><dd>Apple silicon with macOS 26 or later.</dd></div>
-    <div><dt>Xcode</dt><dd>There is no ready-made download yet. You build the app yourself with one command, and <a href="manual.html#install">the manual shows how</a>.</dd></div>
-    <div><dt>Not included</dt><dd>Macros, trigger and stick settings, and changing the front buttons.</dd></div>
+    <div><dt>Controller</dt><dd>An Xbox Elite Series 2 with firmware 5.11 to 5.24. Firmware is the software inside the controller. With other versions, the app does not save. We have used the app with only one real controller, on version 5.23.</dd></div>
+    <div><dt>Cable</dt><dd>A USB cable that can send data. Some cables only charge. The app cannot change settings over Bluetooth.</dd></div>
+    <div><dt>Mac</dt><dd>A Mac with an Apple chip (M1 or later) and macOS 26 or later.</dd></div>
+    <div><dt>Xcode</dt><dd>You cannot download a finished app yet. You must build it on your Mac with Xcode, Apple's free tool for making apps. <a href="manual.html#install">The manual shows each step</a>.</dd></div>
+    <div><dt>What it cannot do</dt><dd>The app cannot change the triggers, the sticks or the front buttons. It cannot make one paddle press many buttons.</dd></div>
   </dl>
 </section>
 </main>

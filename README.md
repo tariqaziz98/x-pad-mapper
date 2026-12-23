@@ -2,50 +2,59 @@
 
 <picture><source srcset="docs/img/back-p1-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/img/back-p1-light.webp" width="480" alt="The back of the controller in X-Pad Mapper, with paddle P1 selected"></picture>
 
-Set the back paddles and Xbox button color of an Xbox Elite Series 2 from a Mac. Settings are stored on the controller.
+The Xbox Elite Series 2 controller has four paddles on its back. With X-Pad Mapper, you use your Mac to choose what each paddle does. You can also change the color of the light. The controller keeps your settings.
 
 X-Pad Mapper is an independent, unofficial app. It is not affiliated with, endorsed by or sponsored by Microsoft. Xbox and Xbox Elite are trademarks of the Microsoft group of companies, and are used here only to describe compatibility.
 
 The app changes settings stored on your controller. Use it at your own risk.
 
-The [website](https://tariqaziz98.github.io/x-pad-mapper/) has a small demo, and the [manual](https://tariqaziz98.github.io/x-pad-mapper/manual.html) covers installing and using the app.
+- [Website](https://tariqaziz98.github.io/x-pad-mapper/): see the app and try a demo.
+- [Manual](https://tariqaziz98.github.io/x-pad-mapper/manual.html): install and use the app.
 
-## Build and run
+## Build the app
 
-You need a Mac with Apple silicon and macOS 26 or later, Xcode 26 or later with an Apple Development certificate, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You need:
+
+- A Mac with an Apple chip (M1 or later) and macOS 26 or later.
+- Xcode 26 or later, with an Apple Development certificate.
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+Run this command:
 
     ./build.sh
 
-Move `build/X-Pad Mapper.app` to Applications before turning on the helper: macOS ties the approval to the app's location.
+Then move `build/X-Pad Mapper.app` to your Applications folder. Do this before you turn on the helper. macOS allows the helper only in the place where you turned it on.
 
-`./check.sh <folder>` drives a debug copy on the sample controller, checks it and saves pictures.
+To test the app without a controller, run `./check.sh <folder>`. It opens a test copy, checks it, and saves pictures in the folder.
 
-## Layout
+## What is in each folder
 
-| Folder | What it does |
+| Folder | What it has |
 |---|---|
-| `Core` | Protocol, safety checks, backups, USB, simulated controller, tests |
-| `App` | The SwiftUI screen |
-| `Model` | Scripts that turn the controller FBX and its textures into the app's model |
-| `docs` | The website and manual |
-| `Helper` | Small root helper that borrows the controller from macOS. Used only if a normal open is refused |
+| `App` | The windows and the 3D controller |
+| `Core` | The code that talks to the controller, the safety checks, the backups and the tests |
+| `Helper` | A small program with admin rights. The app uses it only when macOS does not let the app open the controller |
+| `Model` | Scripts that make the 3D model, the textures and the icon |
+| `docs` | The website and the manual |
 
-## Safety
+## How the app protects your controller
 
-- `FramePolicy` lists the only messages that can reach the controller. Firmware, reset, rename and calibration are not on it. The helper enforces it too, and accepts connections only from this app, signed by the same team.
-- The first settings read from a controller are kept in `~/Library/Application Support/Paddle Mapper/Backups` (the app's first name, kept so older backups stay in use) and never overwritten. Each save also stores a copy from just before it.
-- Saving is refused if the firmware is outside 5.11 to 5.24, a page looks unfamiliar, or the profile changed since it was read.
-- Each save is read back. If it doesn't match, the previous pages are written back.
+- **It sends only messages from a fixed list.** The list is in `FramePolicy`. It has no messages that change the firmware, reset the controller, rename it or calibrate it. The app and the helper both check the list.
+- **The helper works only with this app.** The same developer must sign both.
+- **It keeps a backup.** The app keeps the first settings it reads and never changes that copy. It makes another copy before each save. The files are in `~/Library/Application Support/Paddle Mapper/Backups`. Paddle Mapper is the app's old name.
+- **It does not save when it is not sure.** It stops if the firmware is not 5.11 to 5.24, if the data looks wrong, or if the profile changed after the app read it.
+- **It checks each save.** The app reads the settings again. If they are wrong, it tries to write the old settings back.
 
-## First test on the real controller
+## Test with a real controller
 
-1. Close the app. Plug the controller in with a data cable.
-2. Run `cd Core && swift run paddleprobe`. This only reads. If it says OPENED, no admin rights are needed.
-3. If it says macOS is holding the controller, run `sudo .build/debug/paddleprobe`. It should list all three profiles, then report paddle and Profile button presses.
-4. Open the app and connect. Check that the profiles match and a backup exists (File > Show backups in Finder).
-5. Change one paddle, save, unplug, and try it on another device. Then use Restore backup.
+1. Close the app. Connect the controller with a USB cable that can send data.
+2. Run `cd Core && swift run paddleprobe`. This command only reads. If it prints OPENED, you do not need admin rights.
+3. If it says macOS is holding the controller, run `sudo .build/debug/paddleprobe`. It shows the three profiles. Then it shows each paddle and Profile button you press.
+4. Open the app and connect. Check that the profiles are the same. Click File > Show backups in Finder. Check that there is a backup.
+5. Change one paddle and save. Remove the cable. Try the paddle on another device.
+6. Connect the controller again. Use Restore backup to go back to your first settings.
 
-To remove the helper: File > Remove helper.
+To remove the helper, click File > Remove helper.
 
 ## Credits
 

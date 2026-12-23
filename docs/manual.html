@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X-Pad Mapper manual</title>
-<meta name="description" content="How to install X-Pad Mapper, set paddles and lights, save, restore, and fix common problems.">
+<meta name="description" content="How to install X-Pad Mapper, set the paddles and the light, save your settings, and fix problems.">
 <meta property="og:title" content="X-Pad Mapper manual">
-<meta property="og:description" content="How to install X-Pad Mapper, set paddles and lights, save, restore, and fix common problems.">
+<meta property="og:description" content="How to install X-Pad Mapper, set the paddles and the light, save your settings, and fix problems.">
 <meta property="og:image" content="https://tariqaziz98.github.io/x-pad-mapper/img/share.png">
 <meta property="og:url" content="https://tariqaziz98.github.io/x-pad-mapper/manual.html">
 <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)">
@@ -23,98 +23,128 @@
 </header>
 <div class="wrap manual">
 <nav class="toc" aria-label="On this page"><ul>
-<li><a href="#install">Install</a></li><li><a href="#connect">First connection</a></li><li><a href="#paddles">Set a paddle</a></li><li><a href="#light">Change the light</a></li><li><a href="#save">Save</a></li><li><a href="#restore">Restore</a></li><li><a href="#shortcuts">Shortcuts</a></li><li><a href="#fixes">If something goes wrong</a></li><li><a href="#remove">Remove the app</a></li>
+<li><a href="#install">Install</a></li><li><a href="#connect">Connect for the first time</a></li><li><a href="#paddles">Set a paddle</a></li><li><a href="#light">Change the light</a></li><li><a href="#save">Save</a></li><li><a href="#restore">Go back to your first settings</a></li><li><a href="#shortcuts">Keyboard shortcuts</a></li><li><a href="#fixes">Fix a problem</a></li><li><a href="#remove">Remove the app</a></li>
 </ul></nav>
 <main id="main" class="text">
 <h1>Manual</h1>
-<p>You need an Xbox Elite Series 2, a USB cable that carries data, and a Mac with Apple silicon and macOS 26 or later.</p>
+<p>You need these things:</p>
+<ul>
+<li>An Xbox Elite Series 2 controller.</li>
+<li>A USB cable that can send data. Some cables only charge.</li>
+<li>A Mac with an Apple chip (M1 or later) and macOS 26 or later.</li>
+</ul>
 
 <h2 id="install">Install</h2>
-<p>There is no ready-made download yet, so you build the app on your own Mac.</p>
+<p>You cannot download a finished app yet. You must build it on your Mac. To do this, you type a few commands in Terminal, an app that comes with your Mac.</p>
 <ol>
-<li>Install Xcode 26 or later from the App Store and open it once.</li>
-<li>In Xcode, open Settings, then Accounts. Add your Apple ID, choose Manage Certificates, and add an Apple Development certificate.</li>
-<li>Install <a href="https://github.com/yonaskolb/XcodeGen">XcodeGen</a>. With <a href="https://brew.sh">Homebrew</a>, that is:<pre><code>brew install xcodegen</code></pre></li>
-<li>Get the code and build it:<pre><code>git clone https://github.com/tariqaziz98/x-pad-mapper.git
+<li>Install Xcode 26 or later from the App Store. Xcode is Apple's free tool for making apps. Open it once.</li>
+<li>In Xcode, open Settings, then Accounts. Add your Apple ID.</li>
+<li>Choose Manage Certificates. Add an Apple Development certificate. This lets you make apps that run on your Mac.</li>
+<li>Install <a href="https://brew.sh">Homebrew</a> if you do not have it. It installs tools for you.</li>
+<li>Open Terminal. Type this command to install XcodeGen, a tool the build needs:<pre><code>brew install xcodegen</code></pre></li>
+<li>Type these commands to get the code and build the app:<pre><code>git clone https://github.com/tariqaziz98/x-pad-mapper.git
 cd x-pad-mapper
 ./build.sh</code></pre></li>
-<li>Move <code>build/X-Pad Mapper.app</code> to your Applications folder. Do this before you open it, because macOS ties the next step's approval to where the app is.</li>
+<li>Open the <code>build</code> folder. Move X-Pad Mapper to your Applications folder. Do this before you open the app.</li>
 </ol>
 
-<h2 id="connect">First connection</h2>
+<h2 id="connect">Connect for the first time</h2>
 <ol>
-<li>Plug the controller into the Mac with the cable, then open X-Pad Mapper.</li>
-<li>Click Turn on helper. macOS keeps the controller for itself, so a small helper borrows it while the app is open.</li>
-<li>In System Settings, under Login Items &amp; Extensions, switch on X-Pad Mapper. You only do this once.</li>
+<li>Connect the controller to your Mac with the cable.</li>
+<li>Open X-Pad Mapper.</li>
+<li>Click Turn on helper. The helper is a small program. It lets the app talk to the controller.</li>
+<li>System Settings opens. Under Login Items &amp; Extensions, turn on X-Pad Mapper. You do this only once.</li>
 </ol>
-<p>When the controller connects, its light turns green and the one on screen takes a spin. The app has now read your three profiles and backed them up. Nothing on the controller has changed.</p>
-<p>While the app is open, games can't use the controller. Quit the app to hand it back.</p>
-<figure><img class="shot" src="img/connect.webp" width="1720" height="1304" loading="lazy" alt="The first screen, with the button Turn on helper"><figcaption>The app asks for the helper once.</figcaption></figure>
-<p>No controller nearby? Unplugged, the app offers a sample controller to try things on.</p>
+<p>When the app connects, the light on the controller turns green for a moment. The app reads your settings and keeps a copy of them. It does not change them.</p>
+<p>Games cannot use the controller while the app is open. To play, quit the app.</p>
+<figure><img class="shot" src="img/connect.webp" width="1720" height="1304" loading="lazy" alt="The first screen, with the button Turn on helper"><figcaption>Click Turn on helper the first time you use the app.</figcaption></figure>
+<p>You can also try the app without a controller. Click Try a sample controller. You see this button when no controller is connected.</p>
 
 <h2 id="paddles">Set a paddle</h2>
+<p>A profile is a set of settings. Your controller has three. First choose which one to change.</p>
 <ol>
-<li>Choose a profile at the top of the window.</li>
-<li>Choose a paddle: click it on the controller, click its label, or press the real one.</li>
-<li>Click what it should act as: A, B, X, Y, a D-pad direction, LB, RB, a stick click, or Off.</li>
+<li>Click a profile at the top of the window.</li>
+<li>Click a paddle on the screen, or press the paddle on your controller.</li>
+<li>Click the button you want the paddle to act as. Click Off if you want the paddle to do nothing.</li>
+<li><a href="#save">Save</a> your changes.</li>
 </ol>
-<h3>From the controller</h3>
-<p>Instead of clicking a button on screen, click Press (or <kbd>⌘ L</kbd>) and press the button on the controller. The app waits 10 seconds. To stop sooner, press <kbd>Esc</kbd>. If you press another paddle while it waits, that paddle is set instead.</p>
-<figure><img class="shot" src="img/wrong-button.webp" width="1720" height="1304" loading="lazy" alt="A message with a red x says the left trigger can’t be assigned and lists the buttons that can."><figcaption>Triggers, stick movements and the View, Menu, Xbox and Profile buttons can’t go on a paddle. The app keeps waiting for another button.</figcaption></figure>
-<p>A dot next to a paddle or profile means it has a change you haven't saved.</p>
+<p>A dot next to a paddle or a profile means you have not saved a change there.</p>
+<h3>Use the controller to choose</h3>
+<ol>
+<li>Click a paddle on the screen.</li>
+<li>Click Press, or press <kbd>⌘ L</kbd> on the keyboard.</li>
+<li>Press the button you want on your controller. You have 10 seconds.</li>
+</ol>
+<p>To stop, press <kbd>Esc</kbd>. To set another paddle, press that paddle first. Then press the button.</p>
+<figure><img class="shot" src="img/wrong-button.webp" width="1720" height="1304" loading="lazy" alt="A message with a red x says the left trigger cannot be assigned and lists the buttons that can."><figcaption>A paddle cannot act as a trigger, a stick movement, or the View, Menu, Xbox or Profile button. If you try one, the app tells you. Then you can press another button.</figcaption></figure>
 
 <h2 id="light">Change the light</h2>
+<p>Each profile has its own light color and brightness.</p>
 <ol>
-<li>Choose Front at the top, or drag the controller around.</li>
-<li>Choose a color, or type a color code such as <code>#2060FF</code>.</li>
-<li>Drag the slider to set the brightness.</li>
+<li>Click a profile at the top of the window.</li>
+<li>Click Front.</li>
+<li>Click a color. You can also type a color code, such as <code>#2060FF</code>.</li>
+<li>Move the slider to change the brightness.</li>
+<li><a href="#save">Save</a> your changes.</li>
 </ol>
-<p>The controller shows the color while you choose. It goes back to the saved color if you don't save. Each profile has its own light.</p>
-<figure><img class="shot" src="img/light.webp" width="1720" height="1304" loading="lazy" alt="The front view with a row of colors, a color code and a brightness slider"><figcaption>Blue at 45% brightness, not saved yet.</figcaption></figure>
+<p>The controller shows the new color while you choose. If you do not save, the old color comes back.</p>
+<figure><img class="shot" src="img/light.webp" width="1720" height="1304" loading="lazy" alt="The front view with a row of colors, a color code and a brightness slider"><figcaption>This light is blue at 45% brightness. It is not saved yet.</figcaption></figure>
 
 <h2 id="save">Save</h2>
-<p>Click Save (or <kbd>⌘ S</kbd>). A window lists every change. Check it, then click Save to controller.</p>
-<figure><img class="shot" src="img/save.webp" width="1192" height="886" loading="lazy" alt="A window titled Save these 4 changes, with the old and new setting for each"><figcaption>Each change shows the old setting on the left and the new one on the right.</figcaption></figure>
-<p>Keep the cable plugged in until a green check says the settings were saved. The app reads them back to make sure they match. If they don't, it puts the previous ones back.</p>
+<ol>
+<li>Click Save, or press <kbd>⌘ S</kbd>. The app shows a list of your changes.</li>
+<li>Read the list. The old setting is on the left. The new setting is on the right.</li>
+<li>Click Save to controller.</li>
+<li>Wait for the message with a green check. Do not remove the cable before you see it.</li>
+</ol>
+<figure><img class="shot" src="img/save.webp" width="1192" height="886" loading="lazy" alt="A window titled Save these 4 changes, with the old and new setting for each"><figcaption>The app shows this list before it saves.</figcaption></figure>
+<p>After it saves, the app checks that the controller has the right settings. If something is wrong, the app tries to put the old settings back. A message tells you what happened.</p>
 
-<h2 id="restore">Restore</h2>
-<p>The app keeps the settings it found the first time it met your controller, and never overwrites that backup. To go back to them, choose Restore backup in the ••• menu. It shows what will change first.</p>
-<figure><img class="shot" src="img/restore.webp" width="1192" height="982" loading="lazy" alt="A window titled Restore the original settings, listing what will change"><figcaption>Restoring puts back all three profiles.</figcaption></figure>
-<p>The app also keeps a copy from just before each save. To see the files, choose File, then Show backups in Finder.</p>
+<h2 id="restore">Go back to your first settings</h2>
+<p>The app keeps a copy of the first settings it read from your controller. This copy is your backup. The app never changes it.</p>
+<ol>
+<li>Click the ••• button. Then click Restore backup.</li>
+<li>Read the list of changes.</li>
+<li>Click Restore backup.</li>
+</ol>
+<figure><img class="shot" src="img/restore.webp" width="1192" height="982" loading="lazy" alt="A window titled Restore the original settings, listing what will change"><figcaption>This changes all three profiles.</figcaption></figure>
+<p>The app also keeps a copy of your settings each time you save. To see the files, open the File menu and click Show backups in Finder.</p>
 
-<h2 id="shortcuts">Shortcuts</h2>
+<h2 id="shortcuts">Keyboard shortcuts</h2>
 <div class="scroll"><table>
-<thead><tr><th scope="col">Keys</th><th scope="col">What they do</th></tr></thead>
+<thead><tr><th scope="col">Press</th><th scope="col">To do this</th></tr></thead>
 <tbody>
 <tr><td><kbd>⌘ 1</kbd> to <kbd>⌘ 3</kbd></td><td>Show profile 1, 2 or 3</td></tr>
-<tr><td><kbd>⌥ ⌘ 1</kbd> to <kbd>⌥ ⌘ 4</kbd></td><td>Select paddle P1 to P4</td></tr>
-<tr><td><kbd>⌘ L</kbd></td><td>Set the paddle by pressing a button on the controller</td></tr>
-<tr><td><kbd>⌘ [</kbd> and <kbd>⌘ ]</kbd></td><td>Show the front or the back</td></tr>
+<tr><td><kbd>⌥ ⌘ 1</kbd> to <kbd>⌥ ⌘ 4</kbd></td><td>Choose paddle P1, P2, P3 or P4</td></tr>
+<tr><td><kbd>⌘ L</kbd></td><td>Set a paddle with a button on your controller</td></tr>
+<tr><td><kbd>⌘ [</kbd></td><td>Show the front</td></tr>
+<tr><td><kbd>⌘ ]</kbd></td><td>Show the back</td></tr>
 <tr><td><kbd>⌘ S</kbd></td><td>Save</td></tr>
-<tr><td><kbd>⇧ ⌘ R</kbd></td><td>Undo every change you haven’t saved</td></tr>
-<tr><td><kbd>⌘ R</kbd></td><td>Read the settings again</td></tr>
+<tr><td><kbd>⇧ ⌘ R</kbd></td><td>Remove all changes you have not saved</td></tr>
+<tr><td><kbd>⌘ R</kbd></td><td>Read the settings from the controller again</td></tr>
 </tbody></table></div>
 
-<h2 id="fixes">If something goes wrong</h2>
+<h2 id="fixes">Fix a problem</h2>
 <div class="scroll"><table class="fixes">
-<thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead>
+<thead><tr><th scope="col">Problem</th><th scope="col">What to do</th></tr></thead>
 <tbody>
-<tr><td>The app keeps asking you to plug in the controller</td><td>Try another cable. Many cables only charge.</td></tr>
-<tr><td>Your controller is on Bluetooth</td><td>Plug it in with the cable. Settings can’t be changed over Bluetooth.</td></tr>
-<tr><td>The controller didn’t answer</td><td>Unplug it, wait a few seconds, and plug it back in.</td></tr>
-<tr><td>Firmware hasn’t been checked with this app</td><td>Saving is off, because the app only knows firmware 5.11 to 5.24. You can still look around.</td></tr>
-<tr><td>A profile changed since it was read</td><td>Something else changed the controller. Choose Read settings again, then make your change.</td></tr>
-<tr><td>A profile may be partly saved</td><td>Reconnect the controller, then choose Restore backup.</td></tr>
-<tr><td>Opening the app again takes a while</td><td>macOS limits how often the helper can start. Give it about 10 seconds.</td></tr>
+<tr><td>The app does not find the controller</td><td>Use another cable. Some cables only charge.</td></tr>
+<tr><td>The app says the controller is on Bluetooth</td><td>Connect the controller with the cable. The app cannot change settings over Bluetooth.</td></tr>
+<tr><td>The controller does not answer</td><td>Remove the cable. Wait a few seconds. Connect the cable again.</td></tr>
+<tr><td>The app says it has not been checked with your firmware</td><td>Firmware is the software inside the controller. The app saves only with versions 5.11 to 5.24. With other versions, you can look at your settings but not change them.</td></tr>
+<tr><td>The app says a profile changed</td><td>Another app or device changed the controller. Click the ••• button. Then click Read settings again.</td></tr>
+<tr><td>The app says a profile may be partly saved</td><td>Connect the controller again. Then <a href="#restore">go back to your first settings</a>.</td></tr>
+<tr><td>The app is slow to connect after you open it again</td><td>Wait about 10 seconds. macOS makes the helper wait before it can start again.</td></tr>
 </tbody></table></div>
-<p>Still stuck? <a href="https://github.com/tariqaziz98/x-pad-mapper/issues">Report it on GitHub</a>.</p>
+<p>If you still have a problem, <a href="https://github.com/tariqaziz98/x-pad-mapper/issues">tell us on GitHub</a>.</p>
 
 <h2 id="remove">Remove the app</h2>
 <ol>
-<li>In the app, choose File, then Remove helper.</li>
-<li>Quit the app and move it to the Trash.</li>
+<li>Open the File menu. Click Remove helper.</li>
+<li>Quit the app.</li>
+<li>Move the app to the Trash.</li>
 </ol>
-<p>Your backups stay in <code>~/Library/Application Support/Paddle Mapper</code>, the app's first name. Keep the folder if you might want your original settings back.</p>
+<p>Your backup stays on your Mac, in this folder: <code>~/Library/Application Support/Paddle Mapper</code>. Paddle Mapper is the app's old name. Keep this folder if you may want your first settings again.</p>
 </main>
 </div>
 <footer>
