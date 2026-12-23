@@ -1,15 +1,33 @@
-# X-Pad Mapper
+# X-Pad Mapper: Xbox Elite controller mapping for macOS
 
 <picture><source srcset="docs/img/back-p1-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/img/back-p1-light.webp" width="480" alt="The back of the controller in X-Pad Mapper, with paddle P1 selected"></picture>
 
-The Xbox Elite Series 2 controller has four paddles on its back. With X-Pad Mapper, you use your Mac to choose what each paddle does. You can also change the color of the light. The controller keeps your settings.
+X-Pad Mapper is a free Mac app for button mapping on the Xbox Elite Series 2 controller. The controller has four paddles on its back. You choose what each paddle does. You can also change the color of the light. The controller keeps your settings.
 
 X-Pad Mapper is an independent, unofficial app. It is not affiliated with, endorsed by or sponsored by Microsoft. Xbox and Xbox Elite are trademarks of the Microsoft group of companies, and are used here only to describe compatibility.
 
 The app changes settings stored on your controller. Use it at your own risk.
 
+- [Download for Mac](https://github.com/tariqaziz98/x-pad-mapper/releases/latest): the newest version. macOS blocks it the first time. [The manual shows how to allow it](https://tariqaziz98.github.io/x-pad-mapper/manual.html#install).
 - [Website](https://tariqaziz98.github.io/x-pad-mapper/): see the app and try a demo.
 - [Manual](https://tariqaziz98.github.io/x-pad-mapper/manual.html): install and use the app.
+
+## Questions
+
+**Can I change the buttons of an Xbox controller on a Mac?**
+This app changes the four back paddles on an Xbox Elite Series 2. It does not change the other buttons. For those, connect the controller and look for Game Controllers in System Settings on your Mac.
+
+**Does it work with other Xbox controllers?**
+No. It works only with the Xbox Elite Series 2.
+
+**Do I need the Xbox Accessories app?**
+No. Microsoft makes that app for Windows and Xbox. X-Pad Mapper works without it.
+
+**Does the Mac need to stay connected?**
+No. The controller keeps your settings. After you save, you can quit the app and remove the cable.
+
+**Is it free?**
+Yes. You can also read all of the code on GitHub.
 
 ## Build the app
 
@@ -24,6 +42,8 @@ Run this command:
     ./build.sh
 
 Then move `build/X-Pad Mapper.app` to your Applications folder. Do this before you turn on the helper. macOS allows the helper only in the place where you turned it on.
+
+To make the download, run `./release.sh`. It makes a `.dmg` file, signed with a certificate made only for this project.
 
 To test the app without a controller, run `./check.sh <folder>`. It opens a test copy, checks it, and saves pictures in the folder.
 

@@ -100,7 +100,10 @@ public final class SimulatedTransport: FrameTransport, @unchecked Sendable {
         return info
     }
 
-    public func close() async { lock.withLock { handler = nil; _light = nil } }
+    public func close() async { lock.withLock { handler = nil; _light = nil; _closes += 1 } }
+    private var _closes = 0
+    /// How often the session let go of the controller.
+    public var closes: Int { lock.withLock { _closes } }
 
     public func send(_ f: Bytes) async throws {
         guard FramePolicy.allows(f) else { throw ControllerError.blockedFrame }

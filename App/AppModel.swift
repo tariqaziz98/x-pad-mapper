@@ -293,6 +293,11 @@ final class AppModel {
     private static var helper: SMAppService { .daemon(plistName: HelperID.plist) }
 
     func turnOnHelper() {
+        // macOS ties the approval to the app's place, and this place is only temporary.
+        let place = Bundle.main.bundlePath
+        if place.hasPrefix("/Volumes/") || place.contains("/AppTranslocation/") {
+            return show(.error, "Move X-Pad Mapper to your Applications folder first. Then open it from there.", stays: true)
+        }
         do { try Self.helper.register() } catch {
             // Registering throws until the user approves, so only report other problems.
             if Self.helper.status != .requiresApproval { show(.error, "The helper couldn't be turned on. \(error.localizedDescription)", stays: true) }

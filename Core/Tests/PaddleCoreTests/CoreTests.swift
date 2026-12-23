@@ -109,6 +109,31 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(ModelCredit.text, #""Xbox Elite Controller" (https://skfb.ly/6UKzY) by Rusfort is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/)."#)
     }
 
+    func testHelperTrustsOnlyTheSameSigner() {
+        func rule(_ team: String?, _ cert: Data?) -> String? { HelperID.requirement(for: HelperID.app, team: team, certificate: cert) }
+        XCTAssertEqual(rule("AB12", Data([1])), #"anchor apple generic and identifier "local.paddlemapper.app" and certificate leaf[subject.OU] = "AB12""#)
+        XCTAssertEqual(rule(nil, Data("abc".utf8)), #"identifier "local.paddlemapper.app" and certificate leaf = H"a9993e364706816aba3e25717850c26c9cd0d89d""#)
+        XCTAssertEqual(HelperID.family(of: "local.xpadmapper.helper"), "local.xpadmapper")
+        for other in ["local.paddlemapper.app", "local.xpadmapperevil.app", "xctest", nil] { XCTAssertEqual(HelperID.family(of: other), "local.paddlemapper") }
+        XCTAssertNil(rule(nil, nil)); XCTAssertNil(rule(nil, Data()))
+        XCTAssertNil(rule(#"A" or true"#, nil)); XCTAssertNil(rule("", Data([1])))
+    }
+
+    /// A dropped controller must be let go, or the helper stays busy and nothing can connect again.
+    func testUnpluggingLetsGoAndReconnects() async throws {
+        let sim = SimulatedTransport()
+        let first = ControllerSession(transport: sim)
+        _ = try await first.connect()
+        sim.unplug()
+        for await e in first.events { if case .disconnected = e { break } }
+        XCTAssertEqual(sim.closes, 1, "let go before saying it is gone")
+        let second = ControllerSession(transport: sim)
+        _ = try await second.connect()
+        let pages = try await second.readAll()
+        XCTAssertEqual(pages.pages.count, Page.all.count)
+        await second.close()
+    }
+
     func testCombo() {
         let all: [Control] = [.rb, .rt, .lb, .a, .dpadLeft, .dpadDown, .dpadRight, .dpadUp, .dpadLeft, .dpadDown, .dpadRight, .dpadUp]
         func hits(_ presses: [Control], gap: Double = 0.3) -> Int {

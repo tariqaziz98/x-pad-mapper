@@ -127,3 +127,6 @@ th, td { text-align: left; vertical-align: top; padding: .7rem 1.25rem .7rem 0; 
   dl div { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+.faq h3 { font-size: 1.1rem; letter-spacing: -.01em; margin: 1.75rem 0 .4rem; }
+.faq h3:first-child { margin-top: .2rem; }
+.faq p { max-width: 62ch; }

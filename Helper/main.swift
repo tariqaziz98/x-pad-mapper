@@ -44,9 +44,14 @@ final class Service: NSObject, HelperService, @unchecked Sendable {
 final class Listener: NSObject, NSXPCListenerDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var busy = false
+    private var turn = 0
+
+    private func finish() -> Int { lock.withLock { busy = false; return turn } }
+    /// Holds the lock while exiting, so no new connection can slip in.
+    private func exitIfIdle(since ended: Int) { lock.withLock { if !busy, turn == ended { exit(0) } } }
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection c: NSXPCConnection) -> Bool {
-        let accepted = lock.withLock { if busy { return false }; busy = true; return true }
+        let accepted = lock.withLock { if busy { return false }; busy = true; turn += 1; return true }
         guard accepted else { return false }
         let service = Service()
         service.connection = c
@@ -54,8 +59,14 @@ final class Listener: NSObject, NSXPCListenerDelegate, @unchecked Sendable {
         c.exportedObject = service
         c.remoteObjectInterface = NSXPCInterface(with: HelperClient.self)
         c.invalidationHandler = {
-            // App quit or crashed: hand the controller back, then exit. launchd restarts us on demand.
-            Task { await service.release(); exit(0) }
+            // App quit, crashed or lost the controller: hand it back and be ready for the next connection.
+            // Exit after a quiet while. launchd starts us again on demand, but makes a quick restart wait.
+            Task {
+                await service.release()
+                let ended = self.finish()
+                try? await Task.sleep(for: .seconds(15))
+                self.exitIfIdle(since: ended)
+            }
         }
         c.resume()
         return true

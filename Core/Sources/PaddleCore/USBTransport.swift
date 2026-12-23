@@ -174,6 +174,7 @@ public final class USBTransport: FrameTransport, @unchecked Sendable {
         } else {
             readErrors += 1
             if readErrors > 5 || status == kIOReturnNoDevice || status == kIOReturnNotResponding || status == kIOReturnAborted {
+                Self.log.notice("controller lost, status 0x\(String(UInt32(bitPattern: status), radix: 16), privacy: .public)")
                 return lost()
             }
             try? input?.clearStall()

@@ -96,6 +96,8 @@ public actor ControllerSession {
         case .closed(let reason):
             guard !closed else { return }
             shutDown()
+            // Let go of the helper before anyone tries again, or it stays busy with this session.
+            await transport.close()
             emit.yield(.disconnected(reason))
         case .frame(let data):
             guard let p = Packet(data) else { return }

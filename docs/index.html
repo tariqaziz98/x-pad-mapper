@@ -3,14 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>X-Pad Mapper: set your Elite paddles from a Mac</title>
-<meta name="description" content="X-Pad Mapper is a unofficial Mac app. It changes what the paddles on an Xbox Elite Series 2 do, and the color of its light.">
-<meta property="og:title" content="X-Pad Mapper: set your Elite paddles from a Mac">
-<meta property="og:description" content="X-Pad Mapper is a unofficial Mac app. It changes what the paddles on an Xbox Elite Series 2 do, and the color of its light.">
+<title>Xbox Elite controller mapping on Mac: X-Pad Mapper</title>
+<meta name="description" content="Free Mac app for Xbox Elite Series 2 button mapping. Choose what each back paddle does and change the light color on macOS. Unofficial.">
+<meta property="og:title" content="Xbox Elite controller mapping on Mac: X-Pad Mapper">
+<meta property="og:description" content="Free Mac app for Xbox Elite Series 2 button mapping. Choose what each back paddle does and change the light color on macOS. Unofficial.">
 <meta property="og:image" content="https://tariqaziz98.github.io/x-pad-mapper/img/share.png">
 <meta property="og:url" content="https://tariqaziz98.github.io/x-pad-mapper/">
 <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b1c1f" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://tariqaziz98.github.io/x-pad-mapper/">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "SoftwareApplication",
+ "name": "X-Pad Mapper",
+ "description": "Free Mac app for Xbox Elite Series 2 button mapping. Choose what each back paddle does and change the light color on macOS. Unofficial.",
+ "url": "https://tariqaziz98.github.io/x-pad-mapper/",
+ "image": "https://tariqaziz98.github.io/x-pad-mapper/img/share.png",
+ "operatingSystem": "macOS 26 or later",
+ "applicationCategory": "UtilitiesApplication",
+ "softwareVersion": "1.14",
+ "downloadUrl": "https://github.com/tariqaziz98/x-pad-mapper/releases/latest",
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ }
+}
+</script>
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -23,10 +43,10 @@
 </header>
 <main id="main">
 <div class="wrap intro">
-  <h1>Set your Elite paddles from a Mac</h1>
+  <h1>Map your Xbox Elite paddles on a Mac</h1>
   <div>
     <p>The Xbox Elite Series 2 controller has four paddles on its back. With X-Pad Mapper, you choose what each paddle does. You can also change the color of the light. The controller keeps your settings.</p>
-    <div class="actions"><a class="button" href="https://github.com/tariqaziz98/x-pad-mapper">Get it on GitHub</a><a class="button quiet" href="manual.html">Read the manual</a></div>
+    <div class="actions"><a class="button" href="https://github.com/tariqaziz98/x-pad-mapper/releases/latest">Download for Mac</a><a class="button quiet" href="manual.html">Read the manual</a></div>
   </div>
 </div>
 
@@ -88,9 +108,25 @@
     <div><dt>Controller</dt><dd>An Xbox Elite Series 2 with firmware 5.11 to 5.24. Firmware is the software inside the controller. With other versions, the app does not save. We have used the app with only one real controller, on version 5.23.</dd></div>
     <div><dt>Cable</dt><dd>A USB cable that can send data. Some cables only charge. The app cannot change settings over Bluetooth.</dd></div>
     <div><dt>Mac</dt><dd>A Mac with an Apple chip (M1 or later) and macOS 26 or later.</dd></div>
-    <div><dt>Xcode</dt><dd>You cannot download a finished app yet. You must build it on your Mac with Xcode, Apple's free tool for making apps. <a href="manual.html#install">The manual shows each step</a>.</dd></div>
+    <div><dt>First start</dt><dd>macOS blocks the app the first time, because Apple has not checked it. You must allow it in System Settings. <a href="manual.html#install">The manual shows each step</a>.</dd></div>
     <div><dt>What it cannot do</dt><dd>The app cannot change the triggers, the sticks or the front buttons. It cannot make one paddle press many buttons.</dd></div>
   </dl>
+</section>
+
+<section class="wrap needs">
+  <h2>Questions</h2>
+  <div class="faq">
+    <h3>Can I change the buttons of an Xbox controller on a Mac?</h3>
+    <p>This app changes the four back paddles on an Xbox Elite Series 2. It does not change the other buttons. For those, connect the controller and look for Game Controllers in System Settings on your Mac.</p>
+    <h3>Does it work with other Xbox controllers?</h3>
+    <p>No. It works only with the Xbox Elite Series 2.</p>
+    <h3>Do I need the Xbox Accessories app?</h3>
+    <p>No. Microsoft makes that app for Windows and Xbox. X-Pad Mapper works without it.</p>
+    <h3>Does the Mac need to stay connected?</h3>
+    <p>No. The controller keeps your settings. After you save, you can quit the app and remove the cable.</p>
+    <h3>Is it free?</h3>
+    <p>Yes. You can also read all of the code on GitHub.</p>
+  </div>
 </section>
 </main>
 <footer>
