@@ -56,6 +56,7 @@ for pair in "$label:$helper" "$id.app:$app"; do
   codesign --verify --strict -R="identifier \"${pair%%:*}\" and certificate leaf = H\"$hash\"" "${pair#*:}"
 done
 codesign --verify --deep --strict "$app"
+touch "$app"   # a new date tells macOS to stop showing the icon it saved from the version before
 ./check_credit.sh "$app"
 # Nothing personal may end up in the download.
 who="$(id -un)|/Users/|$(id -F)|@(gmail|outlook|icloud)"
