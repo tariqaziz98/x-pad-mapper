@@ -12,30 +12,77 @@ enum DebugTour {
         return unsafeBitCast(f, to: Fn.self)(.null, 1 << 3, id, 1)?.takeRetainedValue()
     }
 
-    /// `--pictures <folder>`: the controller on a transparent background, for the website.
+    private static func find(_ v: NSView) -> StageView? { (v as? StageView) ?? v.subviews.lazy.compactMap(find).first }
+
+    /// `--pictures <folder>`: the app in light and dark, for the website and the manual.
     private static func pictures(_ model: AppModel, to folder: URL) async {
         func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
-        func find(_ v: NSView) -> StageView? { (v as? StageView) ?? v.subviews.lazy.compactMap(find).first }
         await wait(1)
         let window = NSApp.windows.first { $0.frame.width > 700 }!
-        window.setContentSize(NSSize(width: 1500, height: 880))
-        model.trySample(); await wait(3.5)
-        let stage = find(window.contentView!)!
-        func save(_ name: String) async {
-            await wait(1.2)
-            guard let t = stage.snapshot().tiffRepresentation, let png = NSBitmapImageRep(data: t)?.representation(using: .png, properties: [:]) else { return print("FAIL \(name)") }
-            try? png.write(to: folder.appending(path: "\(name).png")); print("ok   \(name)")
+        if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil); await wait(2) }
+        window.setContentSize(NSSize(width: 1080, height: 600))
+        window.ignoresMouseEvents = true   // so a resting mouse lights nothing up
+        func save(_ name: String, sheet: Bool = false) async {
+            for (theme, look) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+                NSApp.appearance = NSAppearance(named: look); await wait(0.5)
+                guard let w = sheet ? window.attachedSheet : window, let image = capture(CGWindowID(w.windowNumber)) else { print("FAIL \(name)"); continue }
+                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(name)-\(theme).png")); print("ok   \(name)-\(theme)")
+            }
         }
-        for (theme, look) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-            NSApp.appearance = NSAppearance(named: look)
-            model.face = .back
-            for n in 1...4 { model.select(paddle: n); await save("back-p\(n)-\(theme)") }
-            model.face = .front; await save("front-\(theme)")
+        await save("connect")
+        model.trySample(); await wait(3)
+        let sim = model.sampleTransport!
+        model.select(paddle: 1); await wait(0.5); await save("app")
+        model.toggleListening(); await wait(0.4); await save("listening")
+        sim.setButtons(0, 0, leftTrigger: 900); await wait(0.15); sim.setButtons(0, 0); await wait(0.4); await save("wrong-button")
+        model.toggleListening(); model.dismissToast()
+        model.select(paddle: 3); model.assign(.dpadLeft)
+        model.setColor(.custom(RGB(0x20, 0x60, 0xFF))); model.setBrightness(45)
+        model.face = .front; await wait(0.9); await save("light")
+        model.sheet = .save; await wait(0.6); await save("save", sheet: true); model.sheet = nil; await wait(0.6)
+        model.save(); await wait(1.5); model.dismissToast()
+        model.sheet = .restore; await wait(0.6); await save("restore", sheet: true)
+        exit(0)
+    }
+
+    /// `--clicks <folder>`: real mouse clicks and drags on the sample controller.
+    private static func clicks(_ model: AppModel, to folder: URL) async {
+        func check(_ ok: Bool, _ what: String) { print(ok ? "ok   \(what)" : "FAIL \(what)") }
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        await wait(1)
+        let window = NSApp.windows.first { $0.frame.width > 700 }!
+        if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil); await wait(2) }
+        window.setContentSize(NSSize(width: 1080, height: 600))
+        model.trySample(); await wait(2.5); model.face = .front; await wait(0.8)
+        func picture(_ name: String) {
+            guard let image = capture(CGWindowID(window.windowNumber)) else { return }
+            try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(name)-0.png"))
         }
-        model.face = .back; await wait(1)
-        for n in 1...4 {
-            let q = stage.convert(stage.windowPoint(of: "P\(n)")!, from: nil)
-            print("ok   anchor P\(n) \(q.x / stage.bounds.width) \(1 - q.y / stage.bounds.height)")
+        // Real clicks, at the places the design puts things in a window of 1080 by 652.
+        @MainActor func click(_ x: CGFloat, _ y: CGFloat, drag: CGFloat = 0) async {
+            @MainActor func send(_ t: NSEvent.EventType, _ x: CGFloat) {
+                NSApp.sendEvent(NSEvent.mouseEvent(with: t, location: CGPoint(x: x, y: 652 - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+            }
+            send(.leftMouseDown, x); await wait(0.05)
+            if drag != 0 { for i in 1...5 { send(.leftMouseDragged, x + drag * CGFloat(i) / 5); await wait(0.03) } }
+            send(.leftMouseUp, x + drag); await wait(0.25)
+        }
+        let wasColor = model.current!.color, wasBright = model.current!.brightness
+        await click(739, 585); await wait(0.3); picture("h-colors")
+        await click(799, 338); check(model.current?.color == .custom(RGB(0xFF, 0x20, 0x20)), "More colors opens, and Red is chosen with a click")
+        await click(48, 587, drag: 243.5); check((model.current?.color.displayRGB.hue).map { abs($0 - 0.5) < 0.02 } == true, "dragging along the color bar picks teal in the middle (\(model.current!.color.name))")
+        await click(950, 587); check(model.current!.brightness > 55 && model.current!.brightness < 65, "clicking the brightness line sets it (\(model.current!.brightness)%)")
+        model.setColor(wasColor); model.setBrightness(wasBright)
+        await click(571, 418); check(model.face == .back, "the Back card turns to the paddles"); await wait(0.6)
+        await click(990, 240); check(model.paddle == 3, "clicking the P3 label selects it")
+        await click(509, 418); check(model.face == .front, "the Front card turns to the light"); await wait(0.6)
+        ChoiceStyle.showsAll = true
+        for (name, size) in [("usual", NSSize(width: 1080, height: 600)), ("small", NSSize(width: 860, height: 600))] {
+            window.setContentSize(size)
+            for look in [NSAppearance.Name.aqua, .darkAqua] {
+                NSApp.appearance = NSAppearance(named: look)
+                for side in [AppModel.Face.back, .front] { model.face = side; await wait(1); picture("hover-\(name)-\(look == .aqua ? "light" : "dark")-\(side)") }
+            }
         }
         exit(0)
     }
@@ -44,6 +91,11 @@ enum DebugTour {
         if let i = CommandLine.arguments.firstIndex(of: "--pictures"), CommandLine.arguments.count > i + 1 {
             let folder = URL(filePath: CommandLine.arguments[i + 1])
             Task { await pictures(model, to: folder) }
+            return
+        }
+        if let i = CommandLine.arguments.firstIndex(of: "--clicks"), CommandLine.arguments.count > i + 1 {
+            let folder = URL(filePath: CommandLine.arguments[i + 1])
+            Task { await clicks(model, to: folder) }
             return
         }
         guard let i = CommandLine.arguments.firstIndex(of: "--tour"), CommandLine.arguments.count > i + 1 else { return }
@@ -60,8 +112,10 @@ enum DebugTour {
             }
             await wait(1)
             NSApp.appearance = NSAppearance(named: .aqua)
-            // The tightest fit, whatever size the last run left behind.
-            NSApp.windows.first { $0.frame.width > 700 }?.setContentSize(NSSize(width: 860, height: 600)); await wait(0.3)
+            // A window left in full screen comes back that way.
+            if let w = NSApp.windows.first(where: { $0.frame.width > 700 }), w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil); await wait(2) }
+            // The size of the design, whatever the last run left behind.
+            NSApp.windows.first { $0.frame.width > 700 }?.setContentSize(NSSize(width: 1080, height: 600)); await wait(0.3)
             await shot("1-connect")
             let stageHeight = NSApp.windows.first { $0.frame.width > 700 }!.contentLayoutRect.height
             model.trySample(); await wait(0.12)
@@ -95,16 +149,21 @@ enum DebugTour {
             sim.pressProfileButton(to: 1); await wait(0.2)
             await wait(0.6)
             let window = NSApp.windows.first { $0.frame.width > 700 }!
-            func find(_ v: NSView) -> StageView? { v as? StageView ?? v.subviews.lazy.compactMap(find).first }
             let stage = find(window.contentView!)!
             func mouse(_ t: NSEvent.EventType, _ p: CGPoint) {
                 let e = NSEvent.mouseEvent(with: t, location: p, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
                 switch t { case .leftMouseDown: stage.mouseDown(with: e); case .leftMouseDragged: stage.mouseDragged(with: e); default: stage.mouseUp(with: e) }
             }
+            let calm = stage.bounds.size
+            sim.pressProfileButton(to: 0); await wait(0.4); await shot("l-status")
+            check(model.controllerProfile == 0 && stage.bounds.size == calm, "nothing moves when a status message appears (\(Int(calm.height)) and \(Int(stage.bounds.height)) points)")
+            check(model.status?.kind == .info && model.status?.stays == true, "the default profile is explained")
+            model.dismiss(model.status!); check(model.status == nil, "and the message can be closed")
+            sim.pressProfileButton(to: 1); await wait(0.4); await shot("l-none")
             let half = StageView.welcomeLength / 2
             check(stage.halfAfter.map { abs($0 - half) < 0.1 } ?? false, "interface fades in halfway (\(stage.halfAfter.map { String(format: "%.2f", $0) } ?? "never") of \(StageView.welcomeLength) s)")
             for n in [1, 2, 4, 3] {
-                let p = stage.windowPoint(of: "P\(n)")!
+                let p = stage.windowPoint(ofPaddle: n)
                 mouse(.leftMouseDown, p); mouse(.leftMouseUp, p)
                 check(model.paddle == n, "clicking P\(n) on the model selects it (at \(Int(p.x)),\(Int(p.y)), window \(Int(window.frame.width))x\(Int(window.frame.height)), got P\(model.paddle))")
             }
@@ -117,20 +176,22 @@ enum DebugTour {
             sim.setPaddles(0)      // an earlier step left one pressed
             model.face = .back; await wait(0.7)
             let rows: [(String, Control, String, UInt8, UInt8, UInt16)] = [
-                ("A", .a, "faceA", 0x10, 0, 0), ("Y", .y, "faceY", 0x80, 0, 0), ("Menu", .menu, "menuButton", 0x04, 0, 0),
-                ("D-pad left", .dpadLeft, "dpad", 0, 0x04, 0), ("LB", .lb, "LB", 0, 0x10, 0), ("left trigger", .lt, "LT", 0, 0, 900),
+                ("A", .a, "A", 0x10, 0, 0), ("Y", .y, "Y", 0x80, 0, 0), ("Menu", .menu, "menu", 0x04, 0, 0),
+                ("D-pad left", .dpadLeft, "left", 0, 0x04, 0), ("LB", .lb, "LB", 0, 0x10, 0), ("left trigger", .lt, "LT", 0, 0, 900),
                 ("right stick", .rightStick, "stickR", 0, 0x80, 0),
             ]
             for (title, control, part, b0, b1, lt) in rows {
-                sim.setButtons(b0, b1, leftTrigger: lt); await wait(0.15)
+                sim.setButtons(b0, b1, leftTrigger: lt); await wait([.a, .lt, .rightStick].contains(control) ? 0.8 : 0.15)   // some turn the controller first
                 let down = model.held == [control] && stage.lit.contains(part) && stage.isStill
-                if control == .a { check(model.face == .front, "pressing a front button turns to the front"); await wait(0.6) }
+                if control == .a { check(model.face == .front, "pressing a front button turns to the front") }
                 await shot("p-\(part)", after: control == .lt ? 0.7 : 0.05)
                 sim.setButtons(0, 0); await wait(0.15)
                 check(down && model.held.isEmpty && stage.lit.isEmpty && stage.isStill, "\(title) lights up without moving, then goes out")
                 if control == .lt { check(model.face == .back, "pulling a trigger turns to the back") }
             }
             model.face = .front; await wait(0.7); await shot("g-blue", after: 0.05)
+            model.show(.error, "Use 6 digits, 0–9 and A–F."); await shot("h-code", after: 0.4); model.dismissToast()
+            for h in [0.0, 0.25, 0.61] { check(abs((RGB(hue: h).hue ?? 9) - h) < 0.003, "color bar place \(h) keeps its place") }
             for p in [2, 3, 1] {
                 model.select(profile: p); await wait(0.15)
                 check(stage.lights == p, "profile \(p) tab lights \(p) of 3 dashes"); await shot("d-\(p)", after: 0.25)
@@ -183,6 +244,7 @@ enum DebugTour {
             check(Snapshot(pages: sim.storedPages).settings(1)?.brightness == 45, "brightness stored")
             check(Snapshot(pages: sim.storedPages).settings(2)?.paddles[2] == .off, "profile 2 stored")
             model.sheet = .restore; await shot("6-restore"); model.sheet = nil; await wait()
+            model.sheet = .quit; await shot("6-quit"); model.sheet = nil; await wait()
             model.restore(); await wait(1)
             check(sim.storedPages == original.pages, "restore is byte-exact")
             let codes: [[ButtonCode]] = [[.dpadUp, .lb, .leftStick, .off], [.dpadRight, .rb, .rightStick, .dpadDown], [.a, .x, .y, .lb]]
@@ -214,23 +276,26 @@ enum DebugTour {
             sim.faults.dropWrites = (page: 0x20, times: 1); model.save(); await wait(1.2)
             check(model.toast?.kind == .error && model.toast?.stays == true, "a failed save gives a red toast that stays"); await shot("t-failed", after: 0.2)
             model.dismissToast(); model.revert(); await wait(0.2)
+            check(model.battery == Battery(level: .medium, isCharging: true), "battery shows on connect")
+            for (name, status) in [("full", 0x9B), ("low", 0x89), ("empty", 0x88)] as [(String, UInt8)] {
+                sim.setStatus(status); await wait(0.15); check(model.battery == Battery(status: status), "battery follows: \(name)"); await shot("b-\(name)", after: 0.2)
+            }
+            NSApp.appearance = NSAppearance(named: .darkAqua); await shot("b-dark", after: 0.3); NSApp.appearance = NSAppearance(named: .aqua)
+            sim.setStatus(0x80); await wait(0.15); check(model.battery == nil, "no battery reported: nothing is shown"); sim.setStatus(0x9A)
             About.show(); await wait(0.5)
-            func text(_ v: NSView) -> String { ((v as? NSTextView)?.string ?? "") + v.subviews.map(text).joined() }
-            let about = NSApp.windows.first { $0.isVisible && $0.contentView.map(text)?.contains(ModelCredit.text) == true }
-            let shown = about?.contentView.map(text) ?? ""
-            check(shown.contains(Disclaimer.text) && shown.contains(Disclaimer.risk) && shown.contains(ModelCredit.logo), "it shows the disclaimer and whose logo it is")
-            func views(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(views) }
-            let body = about?.contentView.map(views)?.compactMap { $0 as? NSTextView }.first
-            check(body.map { $0.enclosingScrollView == nil && $0.layoutManager!.usedRect(for: $0.textContainer!).height <= $0.frame.height + 1 } == true, "all of it is visible without scrolling")
-            check(about != nil, "the About window credits the model")
+            let about = NSApp.windows.first { $0.isVisible && $0.title == "About X-Pad Mapper" }
+            let said = About.sections.flatMap(\.1)
+            check(about != nil && said.contains(ModelCredit.text), "the About window credits the model")
+            check(said.contains(Disclaimer.text) && said.contains(Disclaimer.risk) && said.contains(ModelCredit.logo), "it shows the disclaimer and whose logo it is")
+            check(about.map { $0.contentView!.fittingSize.height <= $0.contentView!.frame.height + 1 } == true, "all of it is visible without scrolling")
             NSApp.appearance = NSAppearance(named: .darkAqua); await shot("a-dark", after: 0.3); NSApp.appearance = NSAppearance(named: .aqua); await shot("a-about", after: 0.3); about?.close(); await wait(0.2)
             let w = NSApp.windows.first { $0.frame.width > 700 }!, usual = w.contentLayoutRect.size
             for (name, size) in [("large", NSSize(width: 1500, height: 880)), ("smallest", NSSize(width: 860, height: 600))] {
                 w.setContentSize(size); await wait(0.5); await shot("z-\(name)", after: 0.2)
                 print("ok   size \(name): controller is \(Int(stage.shareOfWindow * 100))% of the window height")
-                check(stage.shareOfWindow <= 0.56, "controller stays within its limit at \(Int(w.frame.width)) x \(Int(w.frame.height))")
+                check(stage.shareOfWindow <= 0.64, "controller stays within its limit at \(Int(w.frame.width)) x \(Int(w.frame.height))")
             }
-            check(StageView.pointsPerUnit(in: CGSize(width: 3800, height: 1900), window: 2160) * StageView.modelHeight / 2160 <= 0.551, "and on a 4K display")
+            check(Layout(size: CGSize(width: 3840, height: 2160)).drawing <= 1000, "and on a 4K display")
             w.setContentSize(NSSize(width: 1100, height: 760)); await wait(0.4)
             func tap(_ a: UInt8, _ b: UInt8, _ t: UInt16 = 0) async { sim.setButtons(a, b, leftTrigger: 0, rightTrigger: t); await wait(0.05); sim.setButtons(0, 0); await wait(0.04) }
             await tap(0, 0x20); await tap(0, 0, 900); await tap(0, 0x10); await tap(0x10, 0)
@@ -245,7 +310,7 @@ enum DebugTour {
             check(model.phase != .ready && !model.changes.isEmpty, "unplugging keeps unsaved changes")
             await shot("7-unplugged")
             NSApp.windows.first { $0.frame.width > 700 }?.setContentSize(NSSize(width: 860, height: 600))
-            model.trySample(); await wait(2); model.face = .front; await wait(0.7); await shot("8-smallest")
+            model.trySample(); await wait(2); model.face = .front; await wait(0.7); await shot("8-smallest"); model.face = .back; await wait(0.7); await shot("8-smallest-back")
             exit(0)
         }
     }

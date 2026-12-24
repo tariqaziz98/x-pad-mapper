@@ -134,6 +134,23 @@ final class CoreTests: XCTestCase {
         await second.close()
     }
 
+    func testBattery() async throws {
+        XCTAssertEqual(Battery(status: 0x8B), Battery(level: .full, isCharging: false))
+        XCTAssertEqual(Battery(status: 0x9A), Battery(level: .medium, isCharging: true))
+        XCTAssertEqual(Battery(status: 0x84), Battery(level: .critical, isCharging: false))   // a standard battery
+        XCTAssertEqual(Battery(status: 0xA9), Battery(level: .low, isCharging: false))        // charging failed
+        XCTAssertEqual([3, 2, 1, 0].map { Battery(level: .init(rawValue: $0)!, isCharging: false).short }, ["100%", "~70%", "~30%", "~10%"])
+        XCTAssertEqual(Battery(status: 0x9A)?.text, "about 70%, charging")
+        XCTAssertNil(Battery(status: 0x83))                                                   // no battery
+        XCTAssertNil(Packet(GIP.frame(GIP.status, 0, 1, [0x8B]))!.status)                     // not a system message
+        let sim = SimulatedTransport(); let s = session(sim)
+        _ = try await s.connect()
+        sim.setStatus(0x89); sim.setStatus(0x89); sim.setStatus(0x80); sim.unplug()
+        var got: [Battery?] = []
+        for await e in s.events { if case .battery(let b) = e { got.append(b) }; if case .disconnected = e { break } }
+        XCTAssertEqual(got, [Battery(level: .medium, isCharging: true), Battery(level: .low, isCharging: false), nil])
+    }
+
     func testCombo() {
         let all: [Control] = [.rb, .rt, .lb, .a, .dpadLeft, .dpadDown, .dpadRight, .dpadUp, .dpadLeft, .dpadDown, .dpadRight, .dpadUp]
         func hits(_ presses: [Control], gap: Double = 0.3) -> Int {
@@ -269,7 +286,7 @@ final class CoreTests: XCTestCase {
         sim.pressProfileButton(to: 3); sim.pressProfileButton(to: 0); sim.unplug()
         var got: [ControllerEvent] = []
         for await e in s.events { if case .held = e { continue }; got.append(e); if case .disconnected = e { break } }
-        XCTAssertEqual(got, [.activeProfile(1), .paddlePressed(3), .paddlePressed(1), .activeProfile(3), .activeProfile(0), .disconnected("The controller was unplugged.")])
+        XCTAssertEqual(got, [.activeProfile(1), .battery(Battery(level: .medium, isCharging: true)), .paddlePressed(3), .paddlePressed(1), .activeProfile(3), .activeProfile(0), .disconnected("The controller was unplugged.")])
         await assertThrows(.disconnected) { _ = try await s.readAll() }
     }
 
@@ -329,16 +346,10 @@ final class CoreTests: XCTestCase {
 
     func testContrast() {
         for p in [Palette.light, .dark] {
-            for bg in [p.window, p.key] {
-                for fg in [p.text, p.muted] { XCTAssertGreaterThanOrEqual(fg.contrast(bg), 4.5) }
-            }
-            for fg in [p.accent, p.warning] { XCTAssertGreaterThanOrEqual(fg.contrast(p.window), 4.5) }
-            XCTAssertGreaterThanOrEqual(p.onFill.contrast(p.fill), 4.5)
+            for bg in [p.window, p.tint] { for fg in [p.text, p.muted] { XCTAssertGreaterThanOrEqual(fg.contrast(bg), 4.5) } }
             for c in [p.success, p.error] { XCTAssertGreaterThanOrEqual(c.contrast(p.window), 4.5) }
-            XCTAssertGreaterThanOrEqual(p.fill.contrast(p.key), 2.5)   // selected key; its label also turns white and bold
-            // Lines cross both the window and the shell; paddles must stand out from the shell.
-            XCTAssertGreaterThanOrEqual(p.leader.contrast(p.window), 3)
-            XCTAssertGreaterThanOrEqual(p.paddle.contrast(p.shell), 3)
+            // Lines that carry meaning: paddle lines, boxes and buttons. Rules between groups are only decoration.
+            for c in [p.quiet, p.edge] { XCTAssertGreaterThanOrEqual(c.contrast(p.window), 3) }
         }
     }
 }

@@ -1,20 +1,23 @@
-"""Draws the app icon: four paddles that form an X, one of them lit. Usage: python3 make_icon.py <AppIcon.icon>"""
+"""Draws the app icon and the website's copy: four paddles that form an X, three as thin lines and one filled.
+Usage: python3 make_icon.py <AppIcon.icon> <icon.svg>"""
 import json, os, sys
 from xpad_mark import blade
-out = sys.argv[1]; os.makedirs(f'{out}/Assets', exist_ok=True)
+out, web = sys.argv[1:3]; os.makedirs(f'{out}/Assets', exist_ok=True)
+LINE = 19
+def outline(q, inset=0): return 'M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in blade(q, inset)) + 'Z'
+lines = ''.join(outline(q) + outline(q, LINE) for q in (135, 225, 315))
+filled = outline(45)
 
-def outline(q): return 'M' + ' L'.join(f'{x:.1f} {y:.1f}' for x, y in blade(q)) + ' Z'
-
-def svg(name, quadrants, top, bottom):
-    paths = ''.join(f'<path d="{outline(q)}" fill="url(#g)"/>' for q in quadrants)
+for name, path in (('lines', lines), ('filled', filled)):
     open(f'{out}/Assets/{name}.svg', 'w').write(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="824">'
-        f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>{paths}</svg>')
-
-svg('paddles', (135, 225, 315), '#F4F6F9', '#A9B0BB')
-svg('lit', (45,), '#5AA2FF', '#1F6BFF')
-def group(name, shadow): return {"layers": [{"image-name": f"{name}.svg", "name": name, "glass": True}], "shadow": {"kind": shadow, "opacity": 0.6}, "specular": True, "translucency": {"enabled": False, "value": 0.5}}
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><path d="{path}" fill="#111111" fill-rule="evenodd"/></svg>')
+def solid(c): return {"solid": f"extended-srgb:{c},{c},{c},1.0"}
+def both(light, dark): return [{"value": solid(light)}, {"appearance": "dark", "value": solid(dark)}]
+layer = lambda n: {"image-name": f"{n}.svg", "name": n, "glass": False, "fill-specializations": both(0.067, 0.949)}
 json.dump({
-    "fill": {"linear-gradient": ["extended-srgb:0.23,0.24,0.27,1.0", "extended-srgb:0.07,0.075,0.09,1.0"]},
-    "groups": [group('lit', 'layer-color'), group('paddles', 'neutral')],
+    "fill-specializations": both(1.0, 0.055),
+    "groups": [{"layers": [layer('filled'), layer('lines')], "shadow": {"kind": "none", "opacity": 0}, "specular": False, "translucency": {"enabled": False, "value": 0.5}}],
     "supported-platforms": {"squares": ["macOS"]}}, open(f'{out}/icon.json', 'w'), indent=2)
+open(web, 'w').write(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><style>rect{fill:#fff;stroke:#111}path{fill:#111}@media(prefers-color-scheme:dark){rect{fill:#0e0e0f;stroke:#8a8a8c}path{fill:#f2f2f2}}</style>'
+    f'<rect x="8" y="8" width="1008" height="1008" rx="226" stroke-width="16"/><path fill-rule="evenodd" d="{lines}{filled}"/></svg>\n')

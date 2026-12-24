@@ -5,36 +5,30 @@ struct MainView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var model: AppModel
-    @State private var anchors: [String: CGPoint] = [:]
     @State private var turning = false
+    @State private var showsColors = false
 
     private var ready: Bool { model.phase == .ready }
     /// The editor shows once the welcome animation is half done.
     private var editing: Bool { ready && model.isRevealed }
 
     var body: some View {
-        VStack(spacing: 0) {
-            stage
-            ZStack(alignment: .top) {
-                if !ready { ConnectPanel(model: model).transition(.opacity) }
-                else if editing {
-                    Group { if model.face == .back { MappingPanel(model: model) } else { LightPanel(model: model) } }
-                        .transition(.opacity)
+        GeometryReader { g in
+            let layout = Layout(size: g.size)
+            ZStack(alignment: .topLeading) {
+                if let party = model.party { ConfettiView(size: g.size) { model.endParty(party) }.id(party) }
+                stage
+                if !ready { ConnectPanel(model: model).frame(width: g.size.width).padding(.top, layout.connectTop).transition(.opacity) }
+                if editing {
+                    editor(layout).transition(.opacity)
                 }
+                message(layout)
             }
             .animation(.easeOut(duration: 0.2), value: ready)
-            .frame(maxWidth: .infinity)
-            .frame(height: 118, alignment: .top)
-            StatusLine(model: model).opacity(editing ? 1 : 0).frame(height: 44)
         }
-        .padding(.horizontal, 24)
+        .ignoresSafeArea(edges: .top)
         .foregroundStyle(Color(scheme.palette.text))
-        .tint(Color(scheme.palette.fill))
-        .background {
-            if let party = model.party {
-                GeometryReader { g in ConfettiView(size: g.size) { model.endParty(party) }.id(party) }
-            }
-        }
+        .tint(Color(scheme.palette.text))
         .background(Color(scheme.palette.window))
         .navigationTitle("X-Pad Mapper")
         .navigationSubtitle(model.isSample ? "Sample controller" : "")
@@ -42,17 +36,10 @@ struct MainView: View {
         .toolbarBackground(.hidden, for: .windowToolbar)
         .sheet(isPresented: showing(.save)) { SaveSheet(model: model) }
         .sheet(isPresented: showing(.restore)) { RestoreSheet(model: model) }
-        .overlay(alignment: .top) {
-            ZStack {
-                if let t = model.toast {
-                    ToastView(toast: t) { model.dismissToast() }
-                        .id(t.id)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -14)))
-                }
-            }
-            .padding(.top, 44)
-            .animation(.easeOut(duration: 0.2), value: model.toast)
-        }
+        .sheet(isPresented: showing(.quit)) { QuitSheet(model: model) }
+        .onChange(of: model.face) { showsColors = false }
+        .onChange(of: model.sheet) { showsColors = false }
+        .onChange(of: model.phase) { showsColors = false }
     }
 
     private func showing(_ s: AppModel.Sheet) -> Binding<Bool> {
@@ -60,80 +47,155 @@ struct MainView: View {
     }
 
     private var stage: some View {
-        ControllerStage(
+        LineStage(
             face: $model.face,
             selectedPaddle: ready ? model.paddle : nil,
-            light: !ready ? nil : model.isGreeting ? AppModel.greetingGreen : model.current?.lightOnScreen,
+            light: !ready ? nil : model.isGreeting ? AppModel.greetingGreen : model.current?.color.displayRGB,
+            brightness: model.isGreeting ? 100 : model.current?.brightness ?? 100,
             profile: ready ? model.profile : nil,
             held: editing ? model.held : [],
             interactive: editing,
             greeting: model.isGreeting,
             pick: { model.select(paddle: $0) },
             follow: { stage in model.stickMoved = { [weak stage] in stage?.tilt($0) } },
-            anchors: { anchors = $0 },
             // Can arrive while SwiftUI is updating, so apply it just after.
             turning: { t in DispatchQueue.main.async { turning = t } },
             halfway: { model.reveal() }
         )
         .accessibilityHidden(true)
-        .overlay {
-            if editing, model.face == .back {
-                PaddleLabels(model: model, anchors: anchors)
+    }
+
+    private func editor(_ layout: Layout) -> some View {
+        ZStack(alignment: .topLeading) {
+            if model.face == .back {
+                PaddleLabels(model: model, layout: layout)
                     .opacity(turning ? 0 : 1)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: turning)
                     // A touch later than the rest, so the lines meet paddles that have nearly landed.
                     .transition(.opacity.animation(.easeOut(duration: 0.4).delay(reduceMotion ? 0 : 0.25)))
             }
+            SideTabs(face: $model.face).frame(width: layout.size.width).padding(.top, layout.sideTop)
+            if showsColors {
+                Color.clear.contentShape(.rect).onTapGesture { showsColors = false }.accessibilityHidden(true)
+            }
+            Group {
+                if model.face == .back { MappingPanel(model: model, width: layout.panelWidth) }
+                else { LightPanel(model: model, width: layout.panelWidth, showsColors: $showsColors) }
+            }
+            .opacity(model.isWriting ? 0.45 : 1)
+            .disabled(model.isWriting || model.current == nil)
+            .padding(.leading, Layout.inset).padding(.top, layout.panelTop)
         }
-        .overlay(alignment: .top) {
-            if editing {
-                Picker("Side", selection: $model.face) {
-                    Text("Front").tag(AppModel.Face.front)
-                    Text("Back").tag(AppModel.Face.back)
-                }
-                .pickerStyle(.segmented).labelsHidden().fixedSize()
-                .padding(.top, 12)
-                .help("Front shows the light, back shows the paddles. You can also drag the controller.")
-                .transition(.opacity)
+    }
+
+    /// Something that just happened comes first, then what the app is waiting for, then anything worth knowing right now.
+    private func message(_ layout: Layout) -> some View {
+        let now = model.toast ?? model.status
+        return ZStack {
+            if let now, ready ? editing : model.toast != nil {
+                ToastView(toast: now) { model.dismiss(now) }
+                    .id(now.text)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 10)))
             }
         }
+        .frame(width: layout.size.width, height: layout.messageBottom, alignment: .bottom)
+        .animation(.easeOut(duration: 0.2), value: now?.text)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         // Always in place, so nothing shifts or reflows when they fade in.
-        ToolbarItem(placement: .principal) {
-            Picker("Profile", selection: Binding { model.profile } set: { model.select(profile: $0) }) {
-                ForEach(1...3, id: \.self) { p in
-                    let edited = !model.changes(in: p).isEmpty
-                    Text(edited ? "Profile \(p) •" : "Profile \(p)")
-                        .accessibilityLabel("Profile \(p)\(edited ? ", has unsaved changes" : "")")
-                        .tag(p)
+        ToolbarItem(placement: .principal) { ProfileTabs(model: model).modifier(Appears(when: editing)) }
+            .sharedBackgroundVisibility(.hidden)
+        ToolbarItem(placement: .primaryAction) {
+            HStack(spacing: 14) {
+                BatteryView(battery: model.battery).modifier(Appears(when: editing && model.battery != nil))
+                Menu {
+                    Button("Restore backup…") { model.sheet = .restore }.disabled(!model.canRestore)
+                    Button("Read settings again") { model.reload() }.disabled(model.isWriting)
+                    if model.isSample { Button("Leave sample") { model.leaveSample() } }
+                    Button("Credits") { About.show() }
+                    Section("Firmware \(model.info?.firmware ?? "?")") {}
+                } label: { Image(systemName: "ellipsis").font(.system(size: 15, weight: .medium)).frame(width: 28, height: 28).contentShape(.rect) }
+                .menuStyle(.button).buttonStyle(ChoiceStyle(radius: 8)).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel("More").help("More")
+                .modifier(Appears(when: editing))
+                Button("Save") { model.sheet = .save }
+                    .buttonStyle(PillStyle(height: 30))
+                    .disabled(!model.canSave)
+                    .help("Review and save to the controller")
+                    .modifier(Appears(when: editing))
+            }
+        }
+        .sharedBackgroundVisibility(.hidden)
+    }
+}
+
+/// Each profile with one, two or three lights under its name, like the lights on the controller.
+struct ProfileTabs: View {
+    @Environment(\.colorScheme) private var scheme
+    let model: AppModel
+
+    var body: some View {
+        HStack(spacing: 18) {
+            ForEach(1...3, id: \.self) { n in
+                let on = model.profile == n, edited = !model.changes(in: n).isEmpty, p = scheme.palette
+                Button { model.select(profile: n) } label: {
+                    VStack(spacing: 7) {
+                        Text("Profile \(n)").font(on ? .strong : .normal).foregroundStyle(Color(on ? p.text : p.muted))
+                        HStack(spacing: 4) {
+                            ForEach(1...3, id: \.self) { i in
+                                Rectangle().fill(Color(i <= n ? (on ? p.text : p.muted) : p.hair)).frame(width: 18, height: on ? 1.5 : 1)
+                            }
+                        }
+                        .frame(height: 1.5)
+                    }
+                    .frame(width: 76, height: 38)
+                    .overlay(alignment: .topTrailing) { if edited { Circle().frame(width: 5, height: 5).padding(.top, 8).padding(.trailing, 5) } }
+                }
+                .buttonStyle(ChoiceStyle(radius: 8, quiet: on))
+                .accessibilityLabel("Profile \(n)\(edited ? ", has unsaved changes" : "")")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .fixedSize()
+        .accessibilityElement(children: .contain).accessibilityLabel("Profiles")
+    }
+}
+
+/// The controller's battery: a rough percentage inside, so it never depends on color.
+struct BatteryView: View {
+    @Environment(\.colorScheme) private var scheme
+    let battery: Battery?
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if let b = battery {
+                if b.isCharging {
+                    Path(drawing: "M5.4 1L1 8H4.2L3.6 13L8 6H4.8Z").stroke(style: .init(lineWidth: 1, lineJoin: .round)).frame(width: 9, height: 14)
+                }
+                HStack(spacing: 1) {
+                    Text(b.short).font(.system(size: 11, weight: .medium)).monospacedDigit()
+                        .frame(width: 40, height: 16).padding(.bottom, 3)
+                        .overlay(alignment: .bottomLeading) { Rectangle().fill(Color(color(b.level))).frame(width: 34 * CGFloat(b.percent) / 100, height: 1.5).padding(3) }
+                        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder() }
+                    Rectangle().frame(width: 1, height: 6)
                 }
             }
-            .pickerStyle(.segmented)
-            .modifier(Appears(when: editing))
         }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .primaryAction) {
-            Menu {
-                Button("Restore backup…") { model.sheet = .restore }.disabled(!model.canRestore)
-                Button("Read settings again") { model.reload() }.disabled(model.isWriting)
-                if model.isSample { Button("Leave sample") { model.leaveSample() } }
-                Button("Credits") { About.show() }
-                Section("Firmware \(model.info?.firmware ?? "?")") {}
-            } label: { Label("More", systemImage: "ellipsis") }
-            .menuIndicator(.hidden)
-            .modifier(Appears(when: editing))
+        .fixedSize()
+        .help(battery.map { "Controller battery: \($0.text). The controller reports only four levels, so this is an estimate." } ?? "")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Controller battery")
+        .accessibilityValue(battery?.text ?? "")
+    }
+
+    private func color(_ l: Battery.Level) -> RGB {
+        let p = scheme.palette
+        return switch l {
+        case .critical: p.empty
+        case .low: p.low
+        case .medium, .full: p.charged
         }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .primaryAction) {
-            Button { model.sheet = .save } label: { Text("Save") }
-                .buttonStyle(PrimaryPill())
-                .disabled(!model.canSave)
-                .help("Review and save to the controller")
-                .modifier(Appears(when: editing))
-        }
-        .sharedBackgroundVisibility(.hidden)
     }
 }
 
@@ -145,142 +207,205 @@ struct Appears: ViewModifier {
     }
 }
 
-/// Paddle names beside the model, joined to each paddle by a thin line.
-struct PaddleLabels: View {
+struct SideTabs: View {
     @Environment(\.colorScheme) private var scheme
-    let model: AppModel
-    let anchors: [String: CGPoint]
-    private let size = CGSize(width: 112, height: 50)
+    @Binding var face: AppModel.Face
 
     var body: some View {
-        if let left = anchors["left"], let right = anchors["right"] {
-            GeometryReader { g in
-                // Seen from behind, the right hand is on the left.
-                let x1 = max(size.width / 2, left.x - size.width / 2 - 4)
-                let x2 = min(g.size.width - size.width / 2, right.x + size.width / 2 + 4)
-                side("Right hand", [1, 2], x: x1, edge: size.width / 2)
-                side("Left hand", [3, 4], x: x2, edge: -size.width / 2)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Paddles")
+        HStack(spacing: 10) {
+            tab("Front", .front, .front, help: "The light")
+            tab("Back", .back, .back, help: "The paddles")
         }
+        .accessibilityElement(children: .contain).accessibilityLabel("Side")
     }
 
-    @ViewBuilder private func side(_ hand: String, _ pair: [Int], x: CGFloat, edge: CGFloat) -> some View {
-        let points = pair.compactMap { anchors["P\($0)"] }
-        if points.count == 2 {
-            let middle = (points[0].y + points[1].y) / 2
-            ForEach(0..<2, id: \.self) { i in
-                let n = pair[i]
-                let y = middle + (i == 0 ? -31 : 31)
-                let on = model.paddle == n
-                Path { $0.move(to: CGPoint(x: x + edge, y: y)); $0.addLine(to: points[i]) }
-                    .stroke(Color(on ? scheme.palette.highlight : scheme.palette.leader), lineWidth: on ? 2 : 1)
-                    .allowsHitTesting(false).accessibilityHidden(true)
-                label(n, "\(hand), \(i == 0 ? "upper" : "lower") paddle").position(x: x, y: y)
+    private func tab(_ name: String, _ side: AppModel.Face, _ icon: LineIcon.Kind, help: String) -> some View {
+        let on = face == side, color = Color(on ? scheme.palette.text : scheme.palette.muted)
+        return Button { face = side } label: {
+            VStack(spacing: 2) {
+                LineIcon(kind: icon, color: color)
+                Text(name).font(on ? .smallStrong : .small).foregroundStyle(color)
             }
-            Text(hand).font(.callout).foregroundStyle(Color(scheme.palette.muted))
-                .position(x: x, y: middle - 31 - size.height / 2 - 14).accessibilityHidden(true)
+            .padding(.top, 3).frame(width: 60, height: 60, alignment: .top)
+            .overlay { if on { RoundedRectangle(cornerRadius: 12).strokeBorder(Color(scheme.palette.text)) } }
         }
-    }
-
-    private func label(_ n: Int, _ place: String) -> some View {
-        let target = model.current?.paddles[n - 1]
-        let on = model.paddle == n
-        let changed = model.paddleChanged(n)
-        return Button { model.select(paddle: n) } label: {
-            VStack(spacing: 1) {
-                Text(changed ? "P\(n) •" : "P\(n)").font(.caption)
-                Text(target?.shortName ?? "?").font(.title3.weight(.semibold)).lineLimit(1)
-            }
-            .frame(width: size.width, height: size.height)
-        }
-        .buttonStyle(KeyStyle(selected: on))
-        .accessibilityLabel("P\(n), \(place)")
-        .accessibilityValue("Acts as \(target?.name ?? "unknown")\(changed ? ", not saved" : "")")
+        .buttonStyle(ChoiceStyle(radius: 12, quiet: on))
+        .help("\(help). You can also drag the controller.")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
-struct PanelTitle: View {
-    let text: String
-    var body: some View { Text(text).font(.headline).accessibilityAddTraits(.isHeader) }
+/// What each paddle does, joined to it by a thin line.
+struct PaddleLabels: View {
+    @Environment(\.colorScheme) private var scheme
+    let model: AppModel
+    let layout: Layout
+    private static let width: CGFloat = 156
+
+    var body: some View {
+        let left = (layout.size.width - layout.calloutWidth) / 2, right = left + layout.calloutWidth, p = scheme.palette
+        ZStack(alignment: .topLeading) {
+            Canvas { g, _ in
+                for n in 1...4 {
+                    let on = model.paddle == n, y = layout.calloutTop + ruleY(n), end = layout.touch(n)
+                    var line = Path()
+                    line.move(to: CGPoint(x: n < 3 ? left : right, y: y))
+                    line.addLine(to: CGPoint(x: n < 3 ? left + Self.width : right - Self.width, y: y))
+                    line.addLine(to: end)
+                    g.stroke(line, with: .color(Color(on ? p.text : p.quiet)), style: .init(lineWidth: on ? 1.5 : 1, lineJoin: .round))
+                    let r: CGFloat = on ? 3.5 : 2.5, dot = Path(ellipseIn: CGRect(x: end.x - r, y: end.y - r, width: 2 * r, height: 2 * r))
+                    g.fill(dot, with: .color(Color(on ? p.window : p.muted)))
+                    g.stroke(dot, with: .color(Color(on ? p.text : p.muted)), lineWidth: 1.5)
+                }
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
+            ForEach(1...4, id: \.self) { n in
+                label(n).offset(x: n < 3 ? left : right - Self.width, y: layout.calloutTop + ruleY(n) - 44)   // 4 above the rule
+            }
+            ForEach([("Right hand", true), ("Left hand", false)], id: \.0) { hand, isLeft in
+                Text(hand).font(.small).foregroundStyle(Color(p.muted)).frame(width: Self.width, height: 15, alignment: isLeft ? .leading : .trailing)
+                    .offset(x: isLeft ? left : right - Self.width, y: layout.calloutTop).accessibilityHidden(true)
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel("Paddles")
+    }
+
+    /// The rule under each label, measured from the top of the labels.
+    private func ruleY(_ n: Int) -> CGFloat { n % 2 == 1 ? 88 : 164 }
+
+    private func label(_ n: Int) -> some View {
+        let target = model.current?.paddles[n - 1], on = model.paddle == n, changed = model.paddleChanged(n), p = scheme.palette
+        return Button { model.select(paddle: n) } label: {
+            HStack(spacing: 0) {
+                HStack(spacing: 5) {
+                    Text("P\(n)").font(on ? .smallStrong : .small).foregroundStyle(Color(on ? p.text : p.muted))
+                    if changed { Circle().frame(width: 5, height: 5) }
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    if let target {
+                        LineIcon(kind: .button(target), size: 28, color: Color(p.text))
+                        if let name = target.label { Text(name).font(.system(size: 15, weight: on ? .medium : .regular)) }
+                    } else { Text("?") }
+                }
+                .flipped(n > 2)
+            }
+            .flipped(n > 2)
+            .frame(width: Self.width, height: 40)
+        }
+        .buttonStyle(ChoiceStyle(radius: 8, outset: 10))
+        .accessibilityLabel("P\(n), \(n < 3 ? "right" : "left") hand, \(n % 2 == 1 ? "upper" : "lower") paddle")
+        .accessibilityValue("Acts as \(target?.spokenName ?? "unknown")\(changed ? ", not saved" : "")")
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+private extension View {
+    /// Mirrors the order in a row, for the labels on the right. Flipping twice puts a part back as it was.
+    func flipped(_ on: Bool) -> some View { modifier(Flip(on: on)) }
+}
+private struct Flip: ViewModifier {
+    @Environment(\.layoutDirection) private var direction
+    let on: Bool
+    func body(content: Content) -> some View {
+        content.environment(\.layoutDirection, on ? (direction == .leftToRight ? .rightToLeft : .leftToRight) : direction)
+    }
+}
+
+/// A named set of choices under a thin rule.
+struct ChoiceGroup<Content: View>: View {
+    @Environment(\.colorScheme) private var scheme
+    let name: String
+    let width: CGFloat
+    var spoken: String?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).font(.small).foregroundStyle(Color(scheme.palette.muted)).frame(height: 20, alignment: .topLeading).fixedSize().accessibilityHidden(true)
+            Rectangle().fill(Color(scheme.palette.hair)).frame(height: 1)
+            content.frame(width: width, height: 61).padding(.top, 8)
+        }
+        .frame(width: width, height: Layout.panelHeight, alignment: .topLeading)
+        .accessibilityElement(children: .contain).accessibilityLabel(spoken ?? name)
+    }
 }
 
 struct MappingPanel: View {
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: AppModel
-    private static let groups: [(String, [ButtonCode])] = [
-        ("Buttons", [.a, .b, .x, .y]),
-        ("D-pad", [.dpadUp, .dpadDown, .dpadLeft, .dpadRight]),
-        ("Bumpers", [.lb, .rb]),
-        ("Stick clicks", [.leftStick, .rightStick]),
-        (" ", [.off]),
-    ]
+    let width: CGFloat
 
     var body: some View {
-        VStack(spacing: 14) {
-            title.font(.headline).accessibilityAddTraits(.isHeader)
-            HStack(alignment: .top, spacing: 20) {
-                ForEach(Self.groups, id: \.0) { title, buttons in
-                    VStack(spacing: 6) {
-                        HStack(spacing: 6) { ForEach(buttons, id: \.self, content: key) }
-                        Text(title).font(.callout).foregroundStyle(Color(scheme.palette.muted)).accessibilityHidden(true)
-                    }
-                }
-                VStack(spacing: 6) {
-                    pressKey
-                    Text("On controller").fixedSize().font(.callout).foregroundStyle(Color(scheme.palette.muted)).accessibilityHidden(true)
+        let gap: CGFloat = width < 900 ? 18 : 28, unit = (width - gap * 5) / 14.6, cell = min(58, unit.rounded(.down))
+        HStack(alignment: .top, spacing: gap) {
+            group("Buttons", unit * 4, [.a, .b, .x, .y], cell)
+            group("D-pad", unit * 4, [.dpadUp, .dpadDown, .dpadLeft, .dpadRight], cell)
+            group("Bumpers", unit * 2, [.lb, .rb], cell)
+            group("Stick clicks", unit * 2, [.leftStick, .rightStick], cell)
+            ChoiceGroup(name: "", width: unit, spoken: "Off") { key(.off, unit) }
+            ChoiceGroup(name: "On controller", width: unit * 1.6) { pressKey(unit * 1.6) }
+        }
+        .frame(width: width, alignment: .leading)
+    }
+
+    private func group(_ name: String, _ w: CGFloat, _ buttons: [ButtonCode], _ cell: CGFloat) -> some View {
+        ChoiceGroup(name: name, width: w) {
+            HStack(spacing: 0) {
+                ForEach(Array(buttons.enumerated()), id: \.element) { i, b in
+                    if i > 0 { Spacer(minLength: 0) }
+                    key(b, cell)
                 }
             }
         }
-        .disabled(model.isWriting || model.current == nil)
     }
 
-    /// Says what the paddle does now, or what the app is waiting for.
-    private var title: Text {
-        if model.listening { return Text("Press a button on your controller for P\(model.paddle)") }
-        return Text("P\(model.paddle) acts as ").fontWeight(.regular) + Text(model.current?.paddles[model.paddle - 1].name ?? "?")
-    }
-
-    /// One more way to choose, so it sits with the others: press the button on the real controller.
-    private var pressKey: some View {
-        Button { model.toggleListening() } label: {
-            HStack(spacing: 5) {
-                Image(systemName: model.listening ? "gamecontroller.fill" : "gamecontroller")
-                    .foregroundStyle(Color(model.listening ? scheme.palette.accent : scheme.palette.text))
-                    .symbolEffect(.pulse, options: .repeating, isActive: model.listening && !reduceMotion)
-                Text(model.listening ? "Cancel" : "Press")
-            }
-            .font(.body).frame(width: 80, height: 40)
+    private func key(_ b: ButtonCode, _ w: CGFloat) -> some View {
+        let now = model.current?.paddles[model.paddle - 1] == b, on = now && !model.listening, p = scheme.palette
+        return Button { model.assign(b) } label: {
+            choice(.button(b), Self.short(b), width: w, on: on)
+                .background(Color(on ? p.text : p.tint).opacity(now ? 1 : 0), in: .rect(cornerRadius: 10))
         }
-        .buttonStyle(KeyStyle(selected: false))
-        .overlay { if model.listening { RoundedRectangle(cornerRadius: 9).strokeBorder(Color(scheme.palette.accent), lineWidth: 2).allowsHitTesting(false) } }
-        .keyboardShortcut(model.listening ? .cancelAction : nil)
+        .buttonStyle(ChoiceStyle(quiet: now))
+        .help(b.name)
+        .accessibilityLabel(b.spokenName)
+        .accessibilityAddTraits(now ? .isSelected : [])
+    }
+
+    /// One more way to choose: press the button on the real controller.
+    private func pressKey(_ w: CGFloat) -> some View {
+        let on = model.listening
+        return Button { model.toggleListening() } label: {
+            choice(.press, on ? "Cancel" : "Press", width: w, on: on)
+                .background(Color(scheme.palette.text).opacity(on ? 1 : 0), in: .rect(cornerRadius: 10))
+        }
+        .buttonStyle(ChoiceStyle(quiet: on))
+        .keyboardShortcut(on ? .cancelAction : nil)
         .disabled(!model.canListen)
-        .help(model.listening ? "Stop waiting (Esc)" : "Set P\(model.paddle) by pressing a button on the controller")
-        .accessibilityLabel(model.listening ? "Cancel" : "Set P\(model.paddle) by pressing a button on the controller")
+        .help(on ? "Stop waiting (Esc)" : "Set P\(model.paddle) by pressing a button on the controller")
+        .accessibilityLabel(on ? "Cancel" : "Set P\(model.paddle) by pressing a button on the controller")
     }
 
-    private func key(_ b: ButtonCode) -> some View {
-        let on = model.current?.paddles[model.paddle - 1] == b
-        return Button { model.assign(b) } label: { face(b).font(.body).frame(width: 44, height: 40) }
-            .buttonStyle(KeyStyle(selected: on))
-            .help(b.name)
-            .accessibilityLabel(b.name)
-            .accessibilityAddTraits(on ? .isSelected : [])
+    private func choice(_ icon: LineIcon.Kind, _ name: String?, width: CGFloat, on: Bool) -> some View {
+        let color = Color(on ? scheme.palette.window : scheme.palette.text)
+        return VStack(spacing: 2) {
+            LineIcon(kind: icon, color: color)
+            if let name { Text(name).font(on ? .smallStrong : .small).foregroundStyle(color).fixedSize() }
+        }
+        .padding(.top, name == nil ? 0 : 4)
+        .frame(width: width, height: 61, alignment: name == nil ? .center : .top)
     }
 
-    @ViewBuilder private func face(_ b: ButtonCode) -> some View {
+    /// The group already says "D-pad" or "Stick clicks". A, B, X and Y need no words.
+    private static func short(_ b: ButtonCode) -> String? {
         switch b {
-        case .dpadUp: Image(systemName: "arrow.up")
-        case .dpadDown: Image(systemName: "arrow.down")
-        case .dpadLeft: Image(systemName: "arrow.left")
-        case .dpadRight: Image(systemName: "arrow.right")
-        case .leftStick: Text("Left")
-        case .rightStick: Text("Right")
-        default: Text(b.name)
+        case .dpadUp: "Up"
+        case .dpadDown: "Down"
+        case .dpadLeft: "Left"
+        case .dpadRight: "Right"
+        case .leftStick: "Left"
+        case .rightStick: "Right"
+        default: b.label
         }
     }
 }
@@ -288,110 +413,189 @@ struct MappingPanel: View {
 struct LightPanel: View {
     @Environment(\.colorScheme) private var scheme
     let model: AppModel
+    let width: CGFloat
+    @Binding var showsColors: Bool
     @State private var hexText = ""
+    @State private var hexIsBad = false
     @FocusState private var editingHex: Bool
 
-    private static let swatches: [(String, ProfileColor)] = [
-        ("White (default)", .standard),
-        ("Red", .custom(RGB(0xFF, 0x20, 0x20))), ("Orange", .custom(RGB(0xFF, 0x7A, 0x00))),
-        ("Yellow", .custom(RGB(0xFF, 0xD0, 0x00))), ("Green", .custom(RGB(0x20, 0xE0, 0x40))),
-        ("Teal", .custom(RGB(0x00, 0xD8, 0xC0))), ("Blue", .custom(RGB(0x20, 0x60, 0xFF))),
-        ("Purple", .custom(RGB(0x9A, 0x30, 0xFF))), ("Pink", .custom(RGB(0xFF, 0x40, 0xB0))),
+    static let swatches: [(String, ProfileColor)] = [
+        ("White", .standard), ("Red", .custom(RGB(0xFF, 0x20, 0x20))), ("Orange", .custom(RGB(0xFF, 0x7A, 0x00))),
+        ("Yellow", .custom(RGB(0xFF, 0xD0, 0x00))), ("Green", .custom(RGB(0x20, 0xE0, 0x40))), ("Teal", .custom(RGB(0x00, 0xD8, 0xC0))),
+        ("Blue", .custom(RGB(0x20, 0x60, 0xFF))), ("Purple", .custom(RGB(0x9A, 0x30, 0xFF))), ("Pink", .custom(RGB(0xFF, 0x40, 0xB0))),
     ]
     private var color: ProfileColor { model.current?.color ?? .standard }
-    private var hexIsBad: Bool { !hexText.isEmpty && RGB(hex: hexText) == nil }
-    private var name: String { Self.swatches.first { $0.1 == color }?.0 ?? color.name }
+    private var name: String { Self.swatches.first { $0.1 == color }?.0 ?? "Custom" }
 
     var body: some View {
-        VStack(spacing: 14) {
-            PanelTitle(text: "Light: \(name), \(model.current?.brightness ?? 100)%")
-            HStack(spacing: 22) {
-                HStack(spacing: 6) { ForEach(Self.swatches, id: \.0) { swatch($0.0, $0.1) } }
-                ColorPicker("Custom color", selection: picked, supportsOpacity: false).labelsHidden().help("Custom color")
-                TextField("Hex color code", text: $hexText, prompt: Text("#RRGGBB"))
-                    .labelsHidden().textFieldStyle(.roundedBorder).font(.body.monospaced()).frame(width: 92)
-                    .focused($editingHex)
-                    .accessibilityLabel("Hex color code")
+        let gap: CGFloat = width < 900 ? 18 : 28, room = width - 3 * gap - 100 - 72, bar = (room * 0.68).rounded(), p = scheme.palette
+        HStack(alignment: .top, spacing: gap) {
+            ChoiceGroup(name: "Color", width: bar) { ColorLine(color: color.displayRGB, name: name) { model.setColor(.custom($0)) } }
+            ChoiceGroup(name: "Color code", width: 100) {
+                TextField("Color code", text: $hexText, prompt: Text("#FFFFFF").foregroundStyle(Color(p.muted)))
+                    .labelsHidden().textFieldStyle(.plain).font(.normal).multilineTextAlignment(.center)
+                    .focused($editingHex).padding(.horizontal, 6)
+                    .frame(width: 100, height: 32)
+                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hexIsBad ? p.error : editingHex ? p.text : p.edge), lineWidth: hexIsBad || editingHex ? 1.5 : 1) }
+                    .contentShape(.rect).onTapGesture { editingHex = true }
+                    .help("Six digits, 0–9 and A–F, such as #2060FF")
+                    .accessibilityLabel("Color code").accessibilityHint("Six digits, 0 to 9 and A to F")
                     .onSubmit(applyHex)
                     .onChange(of: editingHex) { _, now in if !now { applyHex() } }
-                Slider(value: Binding { Double(model.current?.brightness ?? 100) } set: { model.setBrightness(Int($0.rounded())) }, in: 0...100) {
-                    Text("Brightness")
-                } minimumValueLabel: {
-                    Image(systemName: "sun.min").accessibilityHidden(true)
-                } maximumValueLabel: {
-                    Image(systemName: "sun.max").accessibilityHidden(true)
-                }
-                .labelsHidden().frame(width: 170).help("Brightness")
-                .accessibilityLabel("Brightness")
-                .accessibilityValue("\(model.current?.brightness ?? 100) percent")
+                    .onChange(of: hexText) { if hexIsBad, RGB(hex: hexText) != nil { hexIsBad = false } }
             }
-            .frame(height: 40)
-            if hexIsBad {
-                Text("Use 6 digits, 0–9 and A–F.").font(.callout).foregroundStyle(Color(scheme.palette.warning))
+            ChoiceGroup(name: "More colors", width: 72) {
+                Button { showsColors.toggle() } label: {
+                    LightChoice(name: name, color: color.displayRGB, isOn: showsColors, width: 72)
+                }
+                .buttonStyle(ChoiceStyle(quiet: showsColors))
+                .accessibilityLabel("More colors").accessibilityValue(name)
+                .overlay(alignment: .bottomLeading) {
+                    if showsColors { MoreColors(model: model, color: color) { showsColors = false }.fixedSize().offset(y: -112).transition(.opacity) }
+                }
+                .animation(.easeOut(duration: 0.12), value: showsColors)
+            }
+            .zIndex(1)
+            ChoiceGroup(name: "Brightness", width: room - bar) {
+                BrightnessLine(value: model.current?.brightness ?? 100) { model.setBrightness($0) }
             }
         }
-        .disabled(model.isWriting || model.current == nil)
         .onChange(of: color, initial: true) { syncHex() }
         .onChange(of: model.profile) { syncHex() }
     }
 
-    private func swatch(_ name: String, _ c: ProfileColor) -> some View {
-        let on = color == c
-        return Button { model.setColor(c) } label: {
-            Circle().fill(Color(c.displayRGB))
-                .overlay { Circle().strokeBorder(Color(scheme.palette.leader), lineWidth: 1) }
-                .frame(width: 26, height: 26)
-                .overlay {
-                    if on {
-                        Image(systemName: "checkmark").font(.caption.bold())
-                            .foregroundStyle(c.displayRGB.luminance > 0.18 ? .black : .white)
-                    }
-                }
-                .frame(width: 34, height: 40).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .help(name)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(on ? .isSelected : [])
+    private func syncHex() { hexIsBad = false; if case .custom(let c) = color { hexText = c.hex } else { hexText = "" } }
+    private func applyHex() {
+        if let c = RGB(hex: hexText) { hexIsBad = false; hexText = c.hex; if color != .custom(c) { model.setColor(.custom(c)) } }
+        else if hexText.isEmpty { syncHex() }
+        else { hexIsBad = true; model.show(.error, "Use 6 digits, 0–9 and A–F.") }
     }
-
-    private var picked: Binding<Color> {
-        Binding { Color(color.displayRGB) } set: { new in
-            guard let c = NSColor(new).usingColorSpace(.sRGB) else { return }
-            func byte(_ v: CGFloat) -> UInt8 { UInt8((min(max(v, 0), 1) * 255).rounded()) }
-            model.setColor(.custom(RGB(byte(c.redComponent), byte(c.greenComponent), byte(c.blueComponent))))
-        }
-    }
-
-    private func syncHex() { if case .custom(let c) = color { hexText = c.hex } else { hexText = "" } }
-    private func applyHex() { if let c = RGB(hex: hexText), color != .custom(c) { model.setColor(.custom(c)) } }
 }
 
-/// One quiet line for anything worth knowing right now. Empty most of the time.
-struct StatusLine: View {
+/// A color shown as the light it makes, with its name.
+private struct LightChoice: View {
+    @Environment(\.colorScheme) private var scheme
+    let name: String
+    let color: RGB
+    let isOn: Bool
+    let width: CGFloat
+    var body: some View {
+        VStack(spacing: 4) {
+            LightIcon(light: Color(color), ring: Color(scheme.palette.text))
+            Text(name).font(isOn ? .smallStrong : .small)
+        }
+        .padding(.top, 5).frame(width: width, height: 61, alignment: .top)
+        .overlay { if isOn { RoundedRectangle(cornerRadius: 10).strokeBorder(Color(scheme.palette.text)) } }
+    }
+}
+
+/// Nine ready colors above their button.
+private struct MoreColors: View {
     @Environment(\.colorScheme) private var scheme
     let model: AppModel
-
+    let color: ProfileColor
+    let close: () -> Void
     var body: some View {
-        Group {
-            if model.isWriting {
-                HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Saving. Keep the cable plugged in.") }
-            } else if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(Color(scheme.palette.warning))
-            } else if model.phase == .ready, let n = model.notice {
-                Text(n)
-            } else if model.phase == .ready, model.controllerProfile == 0 {
-                Text("The controller is on its default profile, which can't be edited. Press its Profile button to use 1, 2 or 3.")
+        VStack(spacing: 4) {
+            ForEach(0..<3, id: \.self) { row in
+                HStack(spacing: 4) {
+                    ForEach(LightPanel.swatches[row * 3..<row * 3 + 3], id: \.0) { name, c in
+                        Button { model.setColor(c); close() } label: { LightChoice(name: name, color: c.displayRGB, isOn: c == color, width: 56) }
+                            .buttonStyle(ChoiceStyle(quiet: c == color))
+                            .accessibilityLabel(name).accessibilityAddTraits(c == color ? .isSelected : [])
+                    }
+                }
             }
         }
-        .font(.callout).foregroundStyle(Color(scheme.palette.muted))
-        .lineLimit(2).multilineTextAlignment(.center)
+        .padding(8)
+        .background(Color(scheme.palette.window), in: .rect(cornerRadius: 16))
+        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color(scheme.palette.text)) }
+        .background { Button("Close", action: close).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true) }
+        .accessibilityElement(children: .contain).accessibilityLabel("More colors")
+        .accessibilityAction(.escape, close)
     }
+}
 
-    private var problem: String? {
-        guard model.phase == .ready else { return nil }
-        if let r = model.readOnlyReason { return r }
-        return model.current == nil ? "Profile \(model.profile) holds data this app doesn't recognize, so it can't be edited." : nil
+/// A thin line with a round handle. Works with the mouse, the arrow keys and VoiceOver.
+private struct HandleLine<Track: View>: View {
+    @Environment(\.colorScheme) private var scheme
+    /// Where the handle is, 0 to 1. Nil hides it.
+    let at: Double?
+    let fill: Color
+    let step: Double
+    let set: (Double) -> Void
+    @ViewBuilder let track: Track
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        GeometryReader { g in
+            let room = g.size.width - 24
+            ZStack(alignment: .leading) {
+                track
+                if let at {
+                    Circle().fill(Color(scheme.palette.window))
+                        .overlay { Circle().strokeBorder(Color(scheme.palette.text), lineWidth: 1.2) }
+                        .overlay { Circle().fill(fill).padding(5) }
+                        .overlay { if focused { Circle().stroke(Color(scheme.palette.text), lineWidth: 2).padding(-3) } }
+                        .frame(width: 24, height: 24).offset(x: room * at)
+                }
+            }
+            .frame(height: 24).frame(maxHeight: .infinity)
+        }
+        .overlay { MouseLine { x, w in set(min(max((x - 12) / max(1, w - 24), 0), 1)) } }
+        .focusable().focusEffectDisabled().focused($focused)
+        .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow], phases: [.down, .repeat]) { k in
+            nudge(k.key == .leftArrow || k.key == .downArrow ? -1 : 1); return .handled
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityAdjustableAction { nudge($0 == .increment ? 1 : -1) }
+    }
+    private func nudge(_ way: Double) { set(min(max((at ?? 0) + way * step, 0), 1)) }
+}
+
+/// Reports where the mouse is while its button is down. Works on the first click, even when another app is in front, like the buttons.
+private struct MouseLine: NSViewRepresentable {
+    let moved: (_ x: CGFloat, _ width: CGFloat) -> Void
+    final class Area: NSView {
+        var moved: (CGFloat, CGFloat) -> Void = { _, _ in }
+        var enabled = true
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with e: NSEvent) { report(e) }
+        override func mouseDragged(with e: NSEvent) { report(e) }
+        private func report(_ e: NSEvent) { if enabled { moved(convert(e.locationInWindow, from: nil).x, bounds.width) } }
+    }
+    func makeNSView(context: Context) -> Area { let v = Area(); v.setAccessibilityElement(false); return v }
+    func updateNSView(_ v: Area, context: Context) { v.moved = moved; v.enabled = context.environment.isEnabled }
+}
+
+/// Every strong color in a row. White and gray have no place on it, so then there is no handle.
+private struct ColorLine: View {
+    let color: RGB
+    let name: String
+    let set: (RGB) -> Void
+    var body: some View {
+        HandleLine(at: color.hue, fill: Color(color), step: 1.0 / 60) { set(RGB(hue: $0)) } track: {
+            Capsule().fill(LinearGradient(colors: (0...6).map { Color(RGB(hue: Double($0) / 6)) }, startPoint: .leading, endPoint: .trailing)).frame(height: 3)
+        }
+        .help("Drag to choose a color")
+        .accessibilityLabel("Color").accessibilityValue(name == "Custom" ? color.hex : name)
+    }
+}
+
+private struct BrightnessLine: View {
+    @Environment(\.colorScheme) private var scheme
+    let value: Int
+    let set: (Int) -> Void
+    var body: some View {
+        HandleLine(at: Double(value) / 100, fill: Color(scheme.palette.text), step: 0.05) { set(Int(($0 * 100).rounded())) } track: {
+            GeometryReader { g in
+                Rectangle().fill(Color(scheme.palette.muted)).frame(height: 1).frame(maxHeight: .infinity)
+                Rectangle().frame(width: (g.size.width - 24) * Double(value) / 100, height: 2).frame(maxHeight: .infinity)
+            }
+        }
+        .help("Brightness: \(value)%")
+        .accessibilityLabel("Brightness").accessibilityValue("\(value) percent")
     }
 }
 
@@ -400,25 +604,23 @@ struct ConnectPanel: View {
     let model: AppModel
 
     var body: some View {
-        VStack(spacing: 12) {
-            VStack(spacing: 5) {
-                Text(title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                Text(message).foregroundStyle(Color(scheme.palette.muted)).multilineTextAlignment(.center)
-                    .frame(maxWidth: 560).fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: 10) {
+        VStack(spacing: 0) {
+            Text(title).font(.heading).frame(height: 23).accessibilityAddTraits(.isHeader)
+            Text(message).font(.normal).foregroundStyle(Color(scheme.palette.muted)).multilineTextAlignment(.center)
+                .frame(maxWidth: 560).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            Group {
                 switch model.phase {
                 case .needsHelper(let waiting):
-                    Button(waiting ? "Open System Settings" : "Turn on helper") { model.turnOnHelper() }.buttonStyle(.borderedProminent)
+                    Button(waiting ? "Open System Settings" : "Turn on helper") { model.turnOnHelper() }.buttonStyle(PillStyle())
                 case .failed:
-                    Button("Try again") { model.retry() }.buttonStyle(.borderedProminent)
+                    Button("Try again") { model.retry() }.buttonStyle(PillStyle())
                 case .searching:
-                    Button("Try a sample controller") { model.trySample() }
+                    Button("Try a sample controller") { model.trySample() }.buttonStyle(PillStyle(quiet: true))
                 case .connecting, .ready:
-                    ProgressView().controlSize(.small)
+                    Working()
                 }
             }
-            .controlSize(.large)
+            .padding(.top, 14)
         }
     }
 

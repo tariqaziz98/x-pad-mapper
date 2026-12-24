@@ -31,23 +31,38 @@ public enum ButtonCode: UInt8, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// Short label that fits on a paddle.
-    public var shortName: String {
+    /// Label beside a paddle. A, B, X and Y have none: their picture is the letter.
+    public var label: String? {
         switch self {
-        case .dpadUp: "D-pad ↑"
-        case .dpadDown: "D-pad ↓"
-        case .dpadLeft: "D-pad ←"
-        case .dpadRight: "D-pad →"
-        case .leftStick: "L stick"
-        case .rightStick: "R stick"
+        case .a, .b, .x, .y: nil
+        case .leftStick: "Left stick"
+        case .rightStick: "Right stick"
         default: name
         }
     }
+    /// For VoiceOver, where a single letter is easy to miss.
+    public var spokenName: String { label == nil ? "\(name) button" : name }
 }
 
 public struct RGB: Hashable, Codable, Sendable {
     public var r, g, b: UInt8
     public init(_ r: UInt8, _ g: UInt8, _ b: UInt8) { self.r = r; self.g = g; self.b = b }
+
+    /// Where the color sits in the rainbow, 0 to 1. Nil for white, gray and black.
+    public var hue: Double? {
+        let (r, g, b) = (Double(r), Double(g), Double(b)), hi = max(r, g, b), d = hi - min(r, g, b)
+        guard d > 0 else { return nil }
+        let h = hi == r ? (g - b) / d : hi == g ? 2 + (b - r) / d : 4 + (r - g) / d
+        return (h < 0 ? h + 6 : h) / 6
+    }
+    /// The strongest color at that place.
+    public init(hue: Double) {
+        func f(_ n: Double) -> UInt8 {
+            let k = (n + hue * 6).truncatingRemainder(dividingBy: 6)
+            return UInt8((255 * (1 - max(0, min(k, 4 - k, 1)))).rounded())
+        }
+        self.init(f(5), f(3), f(1))
+    }
 
     /// Accepts "#70FF5D" or "70ff5d".
     public init?(hex: String) {
@@ -71,6 +86,7 @@ public struct RGB: Hashable, Codable, Sendable {
 public enum GIP {
     public static let ack: UInt8 = 0x01
     public static let hello: UInt8 = 0x02
+    public static let status: UInt8 = 0x03
     public static let power: UInt8 = 0x05
     public static let guide: UInt8 = 0x07
     public static let eliteInput: UInt8 = 0x0C
@@ -135,6 +151,9 @@ public struct Packet: Equatable, Sendable {
         guard cmd == GIP.input || (cmd == GIP.eliteInput && flags & GIP.flagSystem == 0 && payload.count < 40), payload.count >= 15 else { return nil }
         return payload[14] & 0x0F
     }
+
+    /// The controller sends this by itself, now and then.
+    public var status: UInt8? { cmd == GIP.status && flags & GIP.flagSystem != 0 ? payload.first : nil }
 
     /// 0 = default profile (no light), 1-3 = custom profiles.
     public var activeProfile: Int? {

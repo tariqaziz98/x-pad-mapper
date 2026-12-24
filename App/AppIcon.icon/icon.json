@@ -1,42 +1,62 @@
 {
-  "fill": {
-    "linear-gradient": [
-      "extended-srgb:0.23,0.24,0.27,1.0",
-      "extended-srgb:0.07,0.075,0.09,1.0"
-    ]
-  },
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "extended-srgb:1.0,1.0,1.0,1.0"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "extended-srgb:0.055,0.055,0.055,1.0"
+      }
+    }
+  ],
   "groups": [
     {
       "layers": [
         {
-          "image-name": "lit.svg",
-          "name": "lit",
-          "glass": true
-        }
-      ],
-      "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.6
-      },
-      "specular": true,
-      "translucency": {
-        "enabled": false,
-        "value": 0.5
-      }
-    },
-    {
-      "layers": [
+          "image-name": "filled.svg",
+          "name": "filled",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.067,0.067,0.067,1.0"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.949,0.949,0.949,1.0"
+              }
+            }
+          ]
+        },
         {
-          "image-name": "paddles.svg",
-          "name": "paddles",
-          "glass": true
+          "image-name": "lines.svg",
+          "name": "lines",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "extended-srgb:0.067,0.067,0.067,1.0"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:0.949,0.949,0.949,1.0"
+              }
+            }
+          ]
         }
       ],
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.6
+        "kind": "none",
+        "opacity": 0
       },
-      "specular": true,
+      "specular": false,
       "translucency": {
         "enabled": false,
         "value": 0.5

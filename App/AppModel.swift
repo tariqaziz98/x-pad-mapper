@@ -15,7 +15,7 @@ final class AppModel {
         case failed(String)
         case ready
     }
-    enum Sheet { case save, restore }
+    enum Sheet { case save, restore, quit }
     /// Which side of the controller is showing: the front has the light, the back has the paddles.
     enum Face { case front, back }
 
@@ -29,6 +29,8 @@ final class AppModel {
     private(set) var paddle = 1
     /// What the controller itself is using. 0 is the default profile, nil is not reported yet.
     private(set) var controllerProfile: Int?
+    /// Nil until the controller reports one.
+    private(set) var battery: Battery?
     private(set) var isWriting = false
     /// Controls held down on the real controller.
     private(set) var held = Set<Control>()
@@ -66,6 +68,10 @@ final class AppModel {
     private var draftSerial: String?
     private var waitForReplug = false
     private var isQuitting = false
+    /// The answer to "Quit without saving?" was yes.
+    @ObservationIgnored var quitsAnyway = false
+    /// A status message the user closed. It stays away until the message changes.
+    private var closedStatus: String?
 
     // MARK: Derived
 
@@ -164,6 +170,7 @@ final class AppModel {
         // Unsaved work survives a loose cable, but never moves to another controller.
         if draftSerial != info.serial { drafts = [:] }
         draftSerial = info.serial
+        battery = await s.battery
         session = s
         phase = .ready
         notice = nil
@@ -221,9 +228,11 @@ final class AppModel {
                 if listening { heard([.profile]) }
             }
             controllerProfile = p
+            closedStatus = nil
             // Only the view changes. Drafts are kept per profile.
             if p > 0 { profile = p }
             updatePreview()
+        case .battery(let now): battery = now
         case .disconnected(let why):
             endSession()
             isSample = false
@@ -248,6 +257,7 @@ final class AppModel {
         previewTask?.cancel()
         shownPreview = nil
         controllerProfile = nil
+        battery = nil
         isWriting = false
         isGreeting = false
         isRevealed = false
@@ -456,24 +466,35 @@ final class AppModel {
 
     // MARK: Messages
 
+    /// What the app is doing or can't do right now, as a message that stays while it is true.
+    var status: Toast? {
+        guard phase == .ready else { return nil }
+        if listening { return Toast(kind: .waiting, text: "Press a button on your controller for P\(paddle)") }
+        if isWriting { return Toast(kind: .saving, text: "Saving. Keep the cable plugged in.") }
+        let text = readOnlyReason
+            ?? (current == nil ? "Profile \(profile) holds data this app doesn't recognize, so it can't be edited." : nil)
+            ?? (controllerProfile == 0 ? "The controller is on its default profile, which can't be edited. Press its Profile button to use 1, 2 or 3." : nil)
+        guard let text, text != closedStatus else { return nil }
+        return Toast(kind: .info, text: text, stays: true)
+    }
+
+    func dismiss(_ t: Toast) { if toast == t { dismissToast() } else { closedStatus = t.text } }
+
     func show(_ kind: Toast.Kind, _ text: String, stays: Bool = false) {
         let t = Toast(kind: kind, text: text, stays: stays)
         toastTask?.cancel()
         toast = t
-        AccessibilityNotification.Announcement("\(kind == .success ? "Success" : "Error"). \(text)").post()
+        AccessibilityNotification.Announcement((kind == .success ? "Success. " : kind == .error ? "Error. " : "") + text).post()
         guard !stays else { return }
         toastTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(kind == .success ? 4 : 6))
+            try? await Task.sleep(for: .seconds(kind == .error ? 6 : 4))
             if !Task.isCancelled, self?.toast == t { self?.toast = nil }
         }
     }
 
     func dismissToast() { toastTask?.cancel(); toast = nil }
 
-    private func say(_ s: String) {
-        notice = s
-        AccessibilityNotification.Announcement(s).post()
-    }
+    private func say(_ s: String) { show(.info, s) }
 
     func showBackups() {
         guard let info else { return }

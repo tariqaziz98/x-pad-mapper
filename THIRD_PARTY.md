@@ -28,20 +28,21 @@ SOFTWARE.
 ```
 
 Facts about the active-profile report were cross-checked with the Linux `xpad` driver and the notes in lemonxah/xbelite2. No code was copied from either.
+The format of the battery report was checked against the Linux driver xone and SDL. No code was copied from them either.
 
 ## Controller model
 
 "Xbox Elite Controller" (https://skfb.ly/6UKzY) by Rusfort is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 
-Changes made for this app: split into separate parts, textures resized, Xbox logos removed, a new middle button and lights.
-The X-Pad logo is our own. We added it on top of Rusfort's model; it is not part of the original work.
+Changes made for this app: redrawn as a line drawing that turns, with new profile lights.
+The app and the website do not contain the model or its textures. They contain the measurements of its surfaces and lines, in `Core/Sources/LineArt/OutlineData.swift` and `docs/controller.js`.
 The license requires this credit to stay with the model wherever it goes, so it is also in the app's About window and Info.plist,
-in the metadata of `controller.usdc` and the `controller-*.png` textures, and in `Core/Sources/PaddleCore/Credits.swift`.
+at the top of those files, on each page of the website, and in `Core/Sources/PaddleCore/Credits.swift`.
 A test and `check_credit.sh` stop the build if it goes missing.
 
 ## Microsoft and Xbox
 
-X-Pad Mapper is an independent, unofficial app. It is not affiliated with, endorsed by or sponsored by Microsoft. Xbox and Xbox Elite are trademarks of the Microsoft group of companies, and are used here only to describe compatibility.
+X-Pad Mapper is an independent, unofficial app. It is not affiliated with, endorsed by or sponsored by Microsoft. Xbox, Xbox Elite and the Xbox logo are trademarks of the Microsoft group of companies, and are used here only to describe compatibility.
 
-No Microsoft logo is used. `Model/prepare_textures.py` paints over the one printed on the original model's back, and the middle button
-is drawn in code (`App/GuideButton.swift`). Both now show the X-Pad mark (`Model/xpad_mark.py`). The model's shape still resembles the real controller.
+The Xbox logo belongs to Microsoft. It is on the drawing of the controller and on the light color buttons, because it is on the real controller.
+The app's own name and icon do not use it. They use the X-Pad mark (`Model/xpad_mark.py`).

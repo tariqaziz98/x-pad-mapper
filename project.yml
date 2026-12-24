@@ -6,8 +6,8 @@ settings:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     ENABLE_HARDENED_RUNTIME: YES
-    MARKETING_VERSION: "1.14"
-    CURRENT_PROJECT_VERSION: "17"
+    MARKETING_VERSION: "1.16"
+    CURRENT_PROJECT_VERSION: "21"
   configs:
     Release: { CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO }
 targets:
@@ -32,6 +32,7 @@ targets:
         buildPhase: { copyFiles: { destination: wrapper, subpath: Contents/Library/LaunchDaemons } }
     dependencies:
       - package: PaddleCore
+      - { package: PaddleCore, product: LineArt }
       - target: PaddleHelper
         embed: true
         link: false

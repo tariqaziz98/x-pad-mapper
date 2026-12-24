@@ -1,7 +1,10 @@
 #!/bin/zsh
 # Makes the download: build/X-Pad-Mapper-<version>.dmg, signed with the project's own certificate, which holds no personal details.
+# ./release.sh "<earlier app>.app" keeps the helper of that version, so nobody has to approve it again.
+# Do that only when nothing the helper does has changed (Helper, USBTransport, FramePolicy, HelperXPC).
 # The first run makes that certificate in a keychain of its own. Keep that folder: updates must use the same certificate.
 set -eo pipefail
+keep="${1:+${1:A}}"
 cd "${0:A:h}"
 name="X-Pad Mapper"
 keys="$HOME/Library/Application Support/X-Pad Mapper Signing"; chain="$keys/signing.keychain-db"
@@ -41,8 +44,15 @@ helper="$app/Contents/MacOS/$label"; daemons="$app/Contents/Library/LaunchDaemon
 mv "$app/Contents/MacOS/$old" "$helper"
 sed -e "s/$old/$label/g" -e "s/local\.paddlemapper\.app/$id.app/g" "$daemons/$old.plist" > "$daemons/$label.plist"; rm "$daemons/$old.plist"
 plutil -replace CFBundleIdentifier -string $id.app "$app/Contents/Info.plist"
+if [[ -n "$keep" ]]; then
+  rm "$helper" "$daemons/$label.plist"
+  label=$(basename "$keep/Contents/Library/LaunchDaemons/"$id.helper.*.plist .plist); helper="$app/Contents/MacOS/$label"
+  ditto "$keep/Contents/MacOS/$label" "$helper"; ditto "$keep/Contents/Library/LaunchDaemons/$label.plist" "$daemons/$label.plist"
+  echo "Kept the helper $label"
+fi
 for pair in "$label:$helper" "$id.app:$app"; do
-  codesign --force --timestamp=none --options runtime --keychain "$chain" --identifier ${pair%%:*} --sign $hash "${pair#*:}"
+  # A kept helper stays exactly as it was approved.
+  [[ -n "$keep" && "${pair#*:}" == "$helper" ]] || codesign --force --timestamp=none --options runtime --keychain "$chain" --identifier ${pair%%:*} --sign $hash "${pair#*:}"
   codesign --verify --strict -R="identifier \"${pair%%:*}\" and certificate leaf = H\"$hash\"" "${pair#*:}"
 done
 codesign --verify --deep --strict "$app"

@@ -1,10 +1,12 @@
 import Foundation
+import os
 
 public enum ControllerEvent: Sendable, Equatable {
     case paddlePressed(Int)      // 1-4
     case activeProfile(Int)      // 0 = default
     case held(Set<Control>)      // everything pressed right now
     case sticks(Sticks)
+    case battery(Battery?)       // nil = none reported
     case disconnected(String)
 }
 
@@ -38,6 +40,10 @@ public actor ControllerSession {
     private var lastSticks = Sticks.rest
     private var seesPhysicalSticks = false
     private var pump: Task<Void, Never>?
+    private var lastStatus: UInt8?
+    /// The latest report, for whoever starts listening later.
+    public private(set) var battery: Battery?
+    private static let log = Logger(subsystem: "local.paddlemapper", category: "session")
 
     private var pending: (id: Int, request: Bytes, resume: CheckedContinuation<Packet, Error>)?
     private var nextID = 0
@@ -102,6 +108,12 @@ public actor ControllerSession {
         case .frame(let data):
             guard let p = Packet(data) else { return }
             if p.needsAck { try? await transport.send(GIP.ackFor(p)) }
+            if let status = p.status, status != lastStatus {
+                lastStatus = status
+                Self.log.notice("battery status 0x\(String(status, radix: 16), privacy: .public)")
+                battery = Battery(status: status)
+                emit.yield(.battery(battery))
+            }
             if let bits = p.paddles {
                 // Both report types can carry the same press; count it once.
                 let before = paddleState.values.reduce(0, |)

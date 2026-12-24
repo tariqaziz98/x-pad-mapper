@@ -1,10 +1,10 @@
 # X-Pad Mapper: Xbox Elite controller mapping for macOS
 
-<picture><source srcset="docs/img/back-p1-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/img/back-p1-light.webp" width="480" alt="The back of the controller in X-Pad Mapper, with paddle P1 selected"></picture>
+<p align="center"><picture><source srcset="docs/img/app-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/img/app-light.webp" width="860" alt="X-Pad Mapper. The back of the controller is drawn in thin lines, with paddle P1 selected."></picture></p>
 
 X-Pad Mapper is a free Mac app for button mapping on the Xbox Elite Series 2 controller. The controller has four paddles on its back. You choose what each paddle does. You can also change the color of the light. The controller keeps your settings.
 
-X-Pad Mapper is an independent, unofficial app. It is not affiliated with, endorsed by or sponsored by Microsoft. Xbox and Xbox Elite are trademarks of the Microsoft group of companies, and are used here only to describe compatibility.
+X-Pad Mapper is an independent, unofficial app. It is not affiliated with, endorsed by or sponsored by Microsoft. Xbox, Xbox Elite and the Xbox logo are trademarks of the Microsoft group of companies, and are used here only to describe compatibility.
 
 The app changes settings stored on your controller. Use it at your own risk.
 
@@ -47,14 +47,16 @@ To make the download, run `./release.sh`. It makes a `.dmg` file, signed with a 
 
 To test the app without a controller, run `./check.sh <folder>`. It opens a test copy, checks it, and saves pictures in the folder.
 
+The website draws the controller live, with the same lines as the app. That code is in `docs/controller.js`.
+
 ## What is in each folder
 
 | Folder | What it has |
 |---|---|
-| `App` | The windows and the 3D controller |
+| `App` | The windows and the controller drawing |
 | `Core` | The code that talks to the controller, the safety checks, the backups and the tests |
 | `Helper` | A small program with admin rights. The app uses it only when macOS does not let the app open the controller |
-| `Model` | Scripts that make the 3D model, the textures and the icon |
+| `Model` | Scripts that make the icon, and the ones that made the earlier 3D model |
 | `docs` | The website and the manual |
 
 ## How the app protects your controller
@@ -80,4 +82,4 @@ To remove the helper, click File > Remove helper.
 
 "Xbox Elite Controller" (https://skfb.ly/6UKzY) by Rusfort is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 
-Changed for this app. The X-Pad logo is our own. We added it on top of Rusfort's model; it is not part of the original work. Keep this credit as long as the model is used. More in [THIRD_PARTY.md](THIRD_PARTY.md).
+Changed for this app: redrawn as a line drawing that turns, with new profile lights. The Xbox logo belongs to Microsoft. It is on the controller here because it is on the real one. The app's own name and icon are X-Pad. Keep this credit as long as the model is used. More in [THIRD_PARTY.md](THIRD_PARTY.md).

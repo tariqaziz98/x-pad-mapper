@@ -3,3 +3,4 @@ build/
 *.xcodeproj
 __pycache__/
 .DS_Store
+.impeccable/

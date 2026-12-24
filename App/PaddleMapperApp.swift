@@ -16,7 +16,7 @@ struct PaddleMapperApp: App {
                     #endif
                 }
         }
-        .defaultSize(width: 1000, height: 700)
+        .defaultSize(width: 1080, height: 600)
         .windowToolbarStyle(.unified)
         .commands { AppCommands(model: delegate.model) }
     }
@@ -33,7 +33,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         print("quit requested by \(NSApp.currentEvent.map { "\($0.type.rawValue)" } ?? "no event"), window visible: \(NSApp.windows.contains { $0.isVisible })")
         #endif
         if model.isWriting { return .terminateCancel }
-        if !model.changes.isEmpty, !model.isSample {
+        if !model.changes.isEmpty, !model.isSample, !model.quitsAnyway {
+            // Ask in the window. Without one, a plain alert has to do.
+            if let w = sender.windows.first(where: { $0.isVisible && $0.identifier?.rawValue.contains("main") == true }) {
+                w.makeKeyAndOrderFront(nil)
+                model.sheet = .quit
+                return .terminateCancel
+            }
             let a = NSAlert()
             a.messageText = "Quit without saving?"
             a.informativeText = "Your unsaved changes will be lost."
@@ -99,61 +105,57 @@ enum About {
         NSApp.activate()
     }
 
+    /// Everything the window says, in order.
+    static let sections: [(String, [String])] = [
+        ("Unofficial app", [Disclaimer.text, Disclaimer.risk]),
+        ("3D model", [ModelCredit.text, ModelCredit.changes]),
+        ("Xbox logo", [ModelCredit.logo]),
+    ]
+
     private static func make() -> NSWindow {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        let icon = NSImageView(image: NSImage(named: "AppIcon") ?? NSApp.applicationIconImage)
-        icon.setAccessibilityElement(false)
-        icon.widthAnchor.constraint(equalToConstant: 72).isActive = true
-        icon.heightAnchor.constraint(equalToConstant: 72).isActive = true
-        let name = NSTextField(labelWithString: "X-Pad Mapper")
-        name.font = .systemFont(ofSize: 17, weight: .semibold)
-        let number = NSTextField(labelWithString: "Version \(version)")
-        number.textColor = .secondaryLabelColor
-
-        let width: CGFloat = 400
-        let text = NSTextView(frame: NSRect(x: 0, y: 0, width: width, height: 10))
-        text.isEditable = false
-        text.drawsBackground = false
-        text.textContainerInset = .zero
-        text.textStorage?.setAttributedString(credits())
-        text.setAccessibilityLabel("Disclaimer and credits")
-        text.layoutManager!.ensureLayout(for: text.textContainer!)
-        text.widthAnchor.constraint(equalToConstant: width).isActive = true
-        text.heightAnchor.constraint(equalToConstant: ceil(text.layoutManager!.usedRect(for: text.textContainer!).height)).isActive = true
-
-        let stack = NSStackView(views: [icon, name, number, text])
-        stack.orientation = .vertical
-        stack.spacing = 4
-        stack.setCustomSpacing(8, after: icon)
-        stack.setCustomSpacing(18, after: number)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        let content = NSView()
-        content.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 16), stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24),
-            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 28), stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -28)])
-        let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        let content = NSHostingView(rootView: AboutView())
+        content.safeAreaRegions = []
+        let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         w.title = "About X-Pad Mapper"
+        w.titleVisibility = .hidden
+        w.titlebarAppearsTransparent = true
         w.isReleasedWhenClosed = false
         w.contentView = content
         w.setContentSize(content.fittingSize)
         return w
     }
+}
 
-    private static func credits() -> NSAttributedString {
-        let out = NSMutableAttributedString()
-        func add(_ line: String, heading: Bool = false) {
-            let style = NSMutableParagraphStyle()
-            style.paragraphSpacing = heading ? 2 : 7
-            if heading, out.length > 0 { style.paragraphSpacingBefore = 7 }
-            out.append(NSAttributedString(string: (out.length > 0 ? "\n" : "") + line, attributes: [
-                .font: NSFont.systemFont(ofSize: 12, weight: heading ? .semibold : .regular), .foregroundColor: NSColor.labelColor, .paragraphStyle: style]))
+struct AboutView: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let p = scheme.palette
+        VStack(spacing: 0) {
+            Image(nsImage: NSImage(named: "AppIcon") ?? NSApp.applicationIconImage).resizable().frame(width: 72, height: 72).accessibilityHidden(true)
+            Text("X-Pad Mapper").font(.heading).padding(.top, 8).accessibilityAddTraits(.isHeader)
+            Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")").font(.normal).foregroundStyle(Color(p.muted))
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(About.sections, id: \.0) { title, lines in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Rectangle().fill(Color(p.hair)).frame(height: 1).padding(.bottom, 4)
+                        Text(title).font(.small).foregroundStyle(Color(p.muted)).accessibilityAddTraits(.isHeader)
+                        ForEach(lines, id: \.self) { Text(Self.linked($0)).font(.small).lineSpacing(1).fixedSize(horizontal: false, vertical: true) }
+                    }
+                }
+            }
+            .frame(width: 400).padding(.top, 20)
+            .textSelection(.enabled)
         }
-        add("Unofficial app", heading: true); add(Disclaimer.text); add(Disclaimer.risk)
-        add("3D model", heading: true); add(ModelCredit.text); add(ModelCredit.changes)
-        add("X-Pad logo", heading: true); add(ModelCredit.logo)
+        .padding(.top, 36).padding(.bottom, 28).padding(.horizontal, 32)
+        .foregroundStyle(Color(p.text)).tint(Color(p.text))
+        .background(Color(p.window))
+    }
+
+    private static func linked(_ line: String) -> AttributedString {
+        var out = AttributedString(line)
         for link in [ModelCredit.source, ModelCredit.licenseURL] {
-            out.addAttribute(.link, value: URL(string: link)!, range: (out.string as NSString).range(of: link))
+            if let r = out.range(of: link) { out[r].link = URL(string: link); out[r].underlineStyle = .single }
         }
         return out
     }

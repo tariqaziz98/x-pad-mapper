@@ -78,6 +78,8 @@ public final class SimulatedTransport: FrameTransport, @unchecked Sendable {
         lock.withLock { stickBytes = raw }
         report()
     }
+    /// Raw status byte. 0x9B: full, rechargeable, charging.
+    public func setStatus(_ status: UInt8) { lock.withLock { handler }?(.frame(GIP.frame(GIP.status, GIP.flagSystem, 1, [status, 0, 0, 0]))) }
     public func setGuide(_ down: Bool) {
         lock.withLock { handler }?(.frame(GIP.frame(GIP.guide, GIP.flagSystem | GIP.flagNeedsAck, 1, [down ? 1 : 0, 0x5B])))
     }
@@ -139,7 +141,7 @@ public final class SimulatedTransport: FrameTransport, @unchecked Sendable {
             }
         }
         if let reply { lock.withLock { handler }?(.frame(reply)) }
-        if announce { report() }
+        if announce { report(); setStatus(0x9A) }
     }
 
     private func answer(_ flags: UInt8, _ payload: Bytes) -> Bytes {
