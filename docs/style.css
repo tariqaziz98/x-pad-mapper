@@ -13,7 +13,7 @@ body { margin: 0; background: var(--window); color: var(--text); font: 1.0625rem
 img, svg { display: block; }
 img { max-width: 100%; height: auto; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
-.mark { stroke-width: 30; }
+.mark { fill: currentColor; stroke: none; }
 svg text { fill: currentColor; stroke: none; font-weight: 500; }
 svg .f { fill: currentColor; stroke: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -77,6 +77,8 @@ p { margin: 0 0 1rem; text-wrap: pretty; }
 .paddle:hover, .key:hover, .tabs button:hover { background: var(--tint); }
 .tabs { display: flex; justify-content: center; gap: 10px; margin-top: 1.25rem; font-size: .75rem; line-height: 1.2; }
 .tabs button { width: 60px; height: 60px; border-radius: 12px; border: 1px solid transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
+/* A page a browser saved from version 1.16 has the tabs inside the stage. */
+@media (min-width: 821px) { .stage > .tabs { position: absolute; top: 78%; left: 50%; transform: translateX(-50%); margin: 0; } }
 .tabs svg { margin-bottom: 1px; }
 .tabs button[aria-pressed="true"] { border-color: var(--text); color: var(--text); font-weight: 600; background: none; }
 

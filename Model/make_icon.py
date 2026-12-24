@@ -16,7 +16,7 @@ json.dump({
     "fill-specializations": both(1.0, 0.055, 0.0),
     "groups": [{"layers": [layer('filled'), layer('lines')], "shadow": {"kind": "none", "opacity": 0}, "specular": False, "translucency": {"enabled": False, "value": 0.5}}],
     "supported-platforms": {"squares": ["macOS"]}}, open(f'{out}/icon.json', 'w'), indent=2)
-# In a browser tab the icon is tiny, so the mark is larger and its lines are thicker.
+# In a browser tab the icon is tiny, so the mark is larger. Its shape is exactly the same.
 open(web, 'w').write(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><style>rect{fill:#fff;stroke:#111}path{fill:#111}@media(prefers-color-scheme:dark){rect{fill:#0e0e0f;stroke:#8a8a8c}path{fill:#f2f2f2}}</style>'
-    f'<rect x="12" y="12" width="1000" height="1000" rx="224" stroke-width="24"/><path transform="translate(512 512) scale(1.22) translate(-512 -512)" fill-rule="evenodd" d="{outlines(26)}{filled}"/></svg>\n')
+    f'<rect x="12" y="12" width="1000" height="1000" rx="224" stroke-width="24"/><path transform="translate(512 512) scale(1.14) translate(-512 -512)" fill-rule="evenodd" d="{lines}{filled}"/></svg>\n')

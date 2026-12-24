@@ -47,7 +47,7 @@ To make the download, run `./release.sh`. It makes a `.dmg` file, signed with a 
 
 To test the app without a controller, run `./check.sh <folder>`. It opens a test copy, checks it, and saves pictures in the folder.
 
-The website draws the controller live, with the same lines as the app. That code is in `docs/controller.js`.
+The website draws the controller live, with the same lines as the app. That code is in `docs/controller.js`. After a change to it or to `docs/style.css`, run `python3 site.py`. It puts both inside the web pages.
 
 ## What is in each folder
 
