@@ -166,6 +166,9 @@ final class StageView: NSView {
         CATransaction.setDisableActions(true)
         lines.path = path(d.lines.map(\.points), closed: false)
         for (n, l) in fills { l.path = d.faces[n].map { path($0, closed: true) } }
+        // A paddle's fill fades in as the back comes to face you, so it never shows through the body.
+        let facing = Float(max(0, min(1, (-cos(d.pose.turn * .pi / 180) - 0.9) / 0.09)))
+        for n in Self.paddles { fills[n]?.opacity = facing }
         for (n, l) in marks { l.path = path(d.lines.filter { Outline.marks[n]!.contains($0.part) }.map(\.points), closed: false) }
         glow.path = d.faces["light"].map { path($0, closed: true) }
         for (i, l) in dashes.enumerated() { l.path = i < d.dashes.count ? path([[d.dashes[i].0, d.dashes[i].1]], closed: false) : nil }

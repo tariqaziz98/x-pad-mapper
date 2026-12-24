@@ -77,7 +77,7 @@ function outline(turn, tilt, roll) {
   const fine = (c, step) => { const o = [c[0]]; for (let i = 1; i < c.length; i++) { const a = c[i - 1], b = c[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let j = 1; j <= n; j++) o.push(a.map((v, k) => v + (b[k] - v) * j / n)); } return o; };
   const depth = (x, y) => { const X = Math.round(x), Y = Math.round(y); return X < 0 || Y < 0 || X >= W || Y >= W ? 1e6 : Z[Y * W + X]; };
   // Seams, rims and symbols.
-  DATA.lines.split('.').forEach((s) => {
+  DATA.lines.split('.').forEach((s, sn) => {
     const on = s[0] !== 'p', body = s[0] === 'n', st = on ? 11 : 9, c = [];
     for (let i = 1; i < s.length; i += st) {
       const w = [num(s, i), num(s, i + 3), num(s, i + 6)], r = spin(w[0], w[1], w[2]), p = see(r);
@@ -92,7 +92,7 @@ function outline(turn, tilt, roll) {
     keep(p, p.map((q) => {
       if (on) return q[3] > 0.02 && (!body || depth(q[0] + q[4] * 4.5, q[1] - q[5] * 4.5) < 1e5) && depth(q[0] + q[4] * 1.5, q[1] - q[5] * 1.5) > q[2] - 0.07 - 0.06 / Math.max(0.15, q[3]);
       let m = -1e6; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const z = depth(q[0] + a, q[1] + b); if (z > m && z < q[2] + 0.5) m = z; } return m < -1e5 || m > q[2] - 0.035;
-    }), body ? 8 : 4);
+    }), body ? 8 : sn >= 68 && sn <= 71 ? 45 : 4);
   });
   // The outer edge of each smooth surface, where it turns away from you.
   patches.forEach(([S, N, G, wrap]) => {
@@ -137,36 +137,42 @@ function outline(turn, tilt, roll) {
 
 // The demo on the front page.
 const $ = (s, e = document) => e.querySelector(s), all = (s) => document.querySelectorAll(s);
-const stage = $('.stage'), svg = $('.drawing'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const AWAY = 0.2, stage = $('.stage'), svg = $('.drawing'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const POSE = { front: [0, 14], back: [180, 10] };
 const acts = { 1: 'Y', 2: 'B', 3: 'X', 4: 'A' }, words = { 'D-pad up': 'Up', 'D-pad down': 'Down', 'D-pad left': 'Left', 'D-pad right': 'Right', 'Left stick click': 'Left', 'Right stick click': 'Right', Off: 'Off', LB: 'LB', RB: 'RB' };
-let paddle = 1, side = 'back', turn = 180, tilt = 10, roll = 0, frame = 0;
+let paddle = 1, side = 'back', turn = 180, tilt = 10, frame = 0;
 
 function draw() {
-  const d = outline(turn, tilt, roll);
+  const d = outline(turn, tilt, 0);
   $('.lines', svg).setAttribute('d', d.lines);
-  all('.drawing .fill').forEach((e) => e.setAttribute('d', d.faces[e.dataset.part]));
+  // The paddle's fill fades in as the back comes to face you, so it never shows through the body.
+  const facing = Math.max(0, Math.min(1, (-Math.cos(turn * Math.PI / 180) - 0.9) / 0.09));
+  all('.drawing .fill').forEach((e) => { e.setAttribute('d', d.faces[e.dataset.part]); e.style.opacity = facing; });
+  // Seen from the side, the handles come closer. Step back a little so nothing leaves the frame.
+  svg.style.transform = 'scale(' + (1 - AWAY * Math.sin(turn * Math.PI / 180) ** 2).toFixed(4) + ')';
   $('.glow', svg).setAttribute('d', d.faces.light);
   all('.drawing .dash').forEach((e, i) => e.setAttribute('d', d.dashes[i]));
 }
-function settle() { stage.classList.remove('turning'); [turn, tilt] = POSE[side]; roll = 0; draw(); }
-function move(toTurn, time, lean) {
+function settle() { stage.classList.remove('turning'); [turn, tilt] = POSE[side]; draw(); }
+function move(toTurn, time, hello) {
   cancelAnimationFrame(frame); stage.classList.add('turning');
   if (calm.matches) return settle();
-  const from = [turn, tilt], start = performance.now(), end = POSE[side][1];
+  const from = [turn, tilt], end = POSE[side][1];
+  let start;
   const step = (now) => {
-    const t = Math.min(1, Math.max(0, now - start) / time), e = 1 - (1 - t) ** (lean ? 3 : 5);
+    start ??= now;   // the clock starts with the first frame, so a slow start skips nothing
+    const t = Math.min(1, (now - start) / time), e = hello ? (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) : 1 - (1 - t) ** 4;
     if (t === 1) return settle();
-    turn = from[0] + (toTurn - from[0]) * e; tilt = from[1] + (end - from[1]) * e; roll = lean * Math.sin(Math.PI * e);
+    turn = from[0] + (toTurn - from[0]) * e; tilt = from[1] + (end - from[1]) * e;
     draw(); frame = requestAnimationFrame(step);
   };
   frame = requestAnimationFrame(step);
 }
 function show(to) {
-  side = to; stage.dataset.side = $('.panels').dataset.side = to;
+  side = to; stage.dataset.side = $('.panels').dataset.side = $('.tabs').dataset.side = to;
   all('.tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.side === to));
   const near = (a) => { let d = (a - turn) % 360; if (d > 180) d -= 360; if (d <= -180) d += 360; return turn + d; };
-  move(near(POSE[to][0]), 550, 0);
+  move(near(POSE[to][0]), 600);
 }
 function paint() {
   all('.lead').forEach((e) => e.classList.toggle('on', e.dataset.n == paddle));
@@ -211,6 +217,10 @@ stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel
 paint();
 stage.classList.add('live');
 // One turn to say hello, the way the app does when a controller connects.
-if (!calm.matches && !document.hidden) { turn = -180; move(180, 1500, 4.6); }
+if (!calm.matches && !document.hidden) {
+  // Draw a few angles unseen first. The browser needs a moment to get up to speed.
+  for (let a = -170; a < -50; a += 20) outline(a, 12, 0);
+  turn = -180; move(180, 1900, true);
+}
 
 })();

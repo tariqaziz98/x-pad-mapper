@@ -10,6 +10,12 @@
       "value": {
         "solid": "extended-srgb:0.055,0.055,0.055,1.0"
       }
+    },
+    {
+      "appearance": "tinted",
+      "value": {
+        "solid": "extended-srgb:0.0,0.0,0.0,1.0"
+      }
     }
   ],
   "groups": [
@@ -30,6 +36,12 @@
               "value": {
                 "solid": "extended-srgb:0.949,0.949,0.949,1.0"
               }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "extended-srgb:1.0,1.0,1.0,1.0"
+              }
             }
           ]
         },
@@ -47,6 +59,12 @@
               "appearance": "dark",
               "value": {
                 "solid": "extended-srgb:0.949,0.949,0.949,1.0"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "extended-srgb:1.0,1.0,1.0,1.0"
               }
             }
           ]
