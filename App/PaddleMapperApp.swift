@@ -11,6 +11,7 @@ struct PaddleMapperApp: App {
                 .frame(minWidth: 860, minHeight: 600)
                 .onAppear {
                     delegate.model.start()
+                    delegate.closeButtonQuits()
                     #if DEBUG
                     DebugTour.runIfAsked(delegate.model)
                     #endif
@@ -26,6 +27,16 @@ struct PaddleMapperApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
 
+    private var mainWindow: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true } }
+
+    /// Closing the window ends the app, so ask to quit while the window is still there. Then it can show the question,
+    /// and it stays if the answer is no or a save is running.
+    func closeButtonQuits() {
+        let button = mainWindow?.standardWindowButton(.closeButton)
+        button?.target = NSApp
+        button?.action = #selector(NSApplication.terminate(_:))
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -35,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if model.isWriting { return .terminateCancel }
         if !model.changes.isEmpty, !model.isSample, !model.quitsAnyway {
             // Ask in the window. Without one, a plain alert has to do.
-            if let w = sender.windows.first(where: { $0.isVisible && $0.identifier?.rawValue.contains("main") == true }) {
+            if let w = mainWindow, w.isVisible {
                 w.makeKeyAndOrderFront(nil)
                 model.sheet = .quit
                 return .terminateCancel
@@ -49,6 +60,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Hand the controller back to macOS before leaving.
         Task { await model.quit(); sender.reply(toApplicationShouldTerminate: true) }
+        // A controller that stops answering must not keep the app open. Leaving also makes the helper let go.
+        Task { try? await Task.sleep(for: .seconds(4)); sender.reply(toApplicationShouldTerminate: true) }
         return .terminateLater
     }
 }

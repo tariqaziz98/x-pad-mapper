@@ -230,7 +230,8 @@ struct QuitSheet: View {
         model.sheet = nil
         model.quitsAnyway = true
         // Once this window is gone: an app can't quit while one is open.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NSApp.terminate(nil) }
+        // Not through the main queue: quitting waits for work on that queue, so it would wait for itself and hang.
+        NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0.4)
     }
 }
 

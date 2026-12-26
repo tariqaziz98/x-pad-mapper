@@ -615,7 +615,7 @@ struct ConnectPanel: View {
                 case .failed:
                     Button("Try again") { model.retry() }.buttonStyle(PillStyle())
                 case .searching:
-                    Button("Try a sample controller") { model.trySample() }.buttonStyle(PillStyle(quiet: true))
+                    if model.canTrySample { Button("Try a sample controller") { model.trySample() }.buttonStyle(PillStyle(quiet: true)) }
                 case .connecting, .ready:
                     Working()
                 }

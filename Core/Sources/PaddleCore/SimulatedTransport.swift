@@ -24,6 +24,8 @@ public final class SimulatedTransport: FrameTransport, @unchecked Sendable {
     public struct Faults: Sendable {
         public init() {}
         public var silent = false
+        /// Never finish letting go, like a stuck cable.
+        public var neverCloses = false
         public var ignoreInits = 0
         public var ignoreReads = 0
         public var eliteReportHasNoButtons = false
@@ -102,7 +104,10 @@ public final class SimulatedTransport: FrameTransport, @unchecked Sendable {
         return info
     }
 
-    public func close() async { lock.withLock { handler = nil; _light = nil; _closes += 1 } }
+    public func close() async {
+        if faults.neverCloses { await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in } }
+        lock.withLock { handler = nil; _light = nil; _closes += 1 }
+    }
     private var _closes = 0
     /// How often the session let go of the controller.
     public var closes: Int { lock.withLock { _closes } }

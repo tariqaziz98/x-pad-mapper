@@ -265,8 +265,11 @@ final class AppModel {
         face = .front
     }
 
+    /// The sample replaces what is being edited, so it has to wait while unsaved changes from a real controller are kept.
+    var canTrySample: Bool { session == nil && changes.isEmpty }
+
     func trySample() {
-        guard session == nil else { return }
+        guard canTrySample else { return }
         isSample = true
         phase = .connecting
         let sim = SimulatedTransport()

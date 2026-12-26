@@ -87,7 +87,42 @@ enum DebugTour {
         exit(0)
     }
 
+    /// `--quit <way>`: leaves in different ways. `check.sh` makes sure the app then ends by itself.
+    private static func quit(_ model: AppModel, by way: String) async {
+        func check(_ ok: Bool, _ what: String) { print(ok ? "ok   quit \(way): \(what)" : "FAIL quit \(way): \(what)") }
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        await wait(0.5)
+        let window = NSApp.windows.first { $0.frame.width > 700 }!
+        @MainActor func click(_ p: CGPoint, in w: NSWindow) {
+            for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                NSApp.postEvent(NSEvent.mouseEvent(with: t, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!, atStart: false)
+            }
+        }
+        // As a real click or key press arrives, not from this task.
+        @MainActor func leave() {
+            if way == "close" { let b = window.standardWindowButton(.closeButton)!; click(b.convert(CGPoint(x: b.bounds.midX, y: b.bounds.midY), to: nil), in: window) }
+            else { NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0) }
+        }
+        model.trySample(); await wait(2.2)
+        if way == "stuck" { model.sampleTransport!.faults.neverCloses = true; return leave() }
+        if way == "saved" { model.sampleTransport!.unplug(); await wait(0.4); return leave() }
+        model.assign(.lb); model.sampleTransport!.unplug(); await wait(0.4)
+        check(model.phase != .ready && model.changes.count == 1, "unplugged with an unsaved change")
+        for answer in ["keep", "leave"] {
+            leave(); await wait(0.9)
+            guard let sheet = window.attachedSheet else { return check(false, "the window asks first") }
+            click(CGPoint(x: answer == "keep" ? 340 : 200, y: 42), in: sheet)
+            if answer == "keep" { await wait(0.8); check(window.isVisible && window.attachedSheet == nil && model.changes.count == 1, "Keep editing keeps the window and the change") }
+        }
+    }
+
     static func runIfAsked(_ model: AppModel) {
+        setvbuf(stdout, nil, _IOLBF, 0)
+        if let i = CommandLine.arguments.firstIndex(of: "--quit"), CommandLine.arguments.count > i + 1 {
+            let way = CommandLine.arguments[i + 1]
+            Task { await quit(model, by: way) }
+            return
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--pictures"), CommandLine.arguments.count > i + 1 {
             let folder = URL(filePath: CommandLine.arguments[i + 1])
             Task { await pictures(model, to: folder) }
@@ -309,6 +344,9 @@ enum DebugTour {
             model.assign(.lb); sim.unplug(); await wait(0.3)
             check(model.phase != .ready && !model.changes.isEmpty, "unplugging keeps unsaved changes")
             await shot("7-unplugged")
+            model.trySample(); await wait(0.3)
+            check(model.phase != .ready && !model.changes.isEmpty, "the sample can't replace unsaved changes")
+            model.revert()
             NSApp.windows.first { $0.frame.width > 700 }?.setContentSize(NSSize(width: 860, height: 600))
             model.trySample(); await wait(2); model.face = .front; await wait(0.7); await shot("8-smallest"); model.face = .back; await wait(0.7); await shot("8-smallest-back")
             exit(0)
