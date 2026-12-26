@@ -3,21 +3,24 @@ import PaddleCore
 import SwiftUI
 
 /// Where everything sits in the window, title bar included. Measured from the design at 1080 x 652 and 860 x 652.
+/// The controller keeps the same distance to the profile tabs above it and the panel below it.
 struct Layout: Equatable {
     static let bar: CGFloat = 52, inset: CGFloat = 36, panelHeight: CGFloat = 90
+    /// Where the lights under the profile names end.
+    static let tabsBottom: CGFloat = 38
     let size: CGSize
 
     /// Width of the square-ish area the controller is drawn in. It grows with the window, but leaves room for the labels.
-    var drawing: CGFloat { max(420, min(520 + (size.width - 860) * 120 / 220, 640 * size.height / 652, 1000)) }
-    /// Compared with the design at 1080 wide.
+    var drawing: CGFloat { max(420, min(520 + (size.width - 860) * 120 / 220, 592 * size.height / 652, 1000)) }
+    /// Compared with the size the positions below were measured at.
     var scale: CGFloat { drawing / 640 }
-    var center: CGPoint { CGPoint(x: size.width / 2, y: 270 + (size.height - 652) * 0.47) }
+    var center: CGPoint { CGPoint(x: size.width / 2, y: (Self.tabsBottom + panelTop) / 2 + 3.25 * scale) }
     /// Turns the drawing's own coordinates into window points.
     var pointsPerUnit: CGFloat { drawing / 780 }
 
     var panelTop: CGFloat { size.height - 126 }
     var panelWidth: CGFloat { size.width - 2 * Self.inset }
-    var sideTop: CGFloat { center.y + 118 * max(1, scale) }
+    var sideTop: CGFloat { center.y + 112 * max(1, scale) }
     var messageBottom: CGFloat { panelTop - 8 }
     var connectTop: CGFloat { size.height - 152 }
     var calloutWidth: CGFloat { min(panelWidth, drawing + 304) }

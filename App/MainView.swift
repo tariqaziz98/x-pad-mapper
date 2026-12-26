@@ -6,6 +6,7 @@ struct MainView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var model: AppModel
     @State private var turning = false
+    @State private var fullScreen = false
     @State private var showsColors = false
 
     private var ready: Bool { model.phase == .ready }
@@ -33,7 +34,13 @@ struct MainView: View {
         .navigationTitle("X-Pad Mapper")
         .navigationSubtitle(model.isSample ? "Sample controller" : "")
         .toolbar { toolbar }
-        .toolbarBackground(.hidden, for: .windowToolbar)
+        // In full screen macOS puts the top bar in a window of its own, with a gray background, so give it the app's color.
+        // This works only together with the window's own color, set in `AppDelegate.setUpWindow`.
+        // In a normal window it stays clear, so it never covers the drawing.
+        .toolbarBackground(Color(scheme.palette.window), for: .windowToolbar)
+        .toolbarBackgroundVisibility(fullScreen ? .visible : .hidden, for: .windowToolbar)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { _ in fullScreen = true }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { _ in fullScreen = false }
         .sheet(isPresented: showing(.save)) { SaveSheet(model: model) }
         .sheet(isPresented: showing(.restore)) { RestoreSheet(model: model) }
         .sheet(isPresented: showing(.quit)) { QuitSheet(model: model) }

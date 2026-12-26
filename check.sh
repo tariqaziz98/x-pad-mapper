@@ -12,4 +12,5 @@ for way in menu close saved stuck; do (
   { grep -E '^(ok|FAIL)' "$1/quit-$way.log"; print -r -- "$end"; }
 ) & done; wait
 "$app" --clicks "$1" 2>&1 | grep -E '^(ok|FAIL)'
+[[ "$2" == clicks ]] || "$app" --full "$1" 2>&1 | grep -E '^(ok|FAIL)'
 [[ "$2" == clicks ]] || "$app" --tour "$1" 2>&1 | grep -E '^(ok|FAIL)'

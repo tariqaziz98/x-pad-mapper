@@ -74,7 +74,7 @@ enum DebugTour {
         await click(950, 587); check(model.current!.brightness > 55 && model.current!.brightness < 65, "clicking the brightness line sets it (\(model.current!.brightness)%)")
         model.setColor(wasColor); model.setBrightness(wasBright)
         await click(571, 418); check(model.face == .back, "the Back card turns to the paddles"); await wait(0.6)
-        await click(990, 240); check(model.paddle == 3, "clicking the P3 label selects it")
+        await click(950, 262); check(model.paddle == 3, "clicking the P3 label selects it")
         await click(509, 418); check(model.face == .front, "the Front card turns to the light"); await wait(0.6)
         ChoiceStyle.showsAll = true
         for (name, size) in [("usual", NSSize(width: 1080, height: 600)), ("small", NSSize(width: 860, height: 600))] {
@@ -100,7 +100,8 @@ enum DebugTour {
         }
         // As a real click or key press arrives, not from this task.
         @MainActor func leave() {
-            if way == "close" { let b = window.standardWindowButton(.closeButton)!; click(b.convert(CGPoint(x: b.bounds.midX, y: b.bounds.midY), to: nil), in: window) }
+            // The button itself, because a made-up mouse click on it can get lost while the Mac is busy.
+            if way == "close" { window.standardWindowButton(.closeButton)!.perform(#selector(NSButton.performClick(_:)), with: nil, afterDelay: 0) }
             else { NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0) }
         }
         model.trySample(); await wait(2.2)
@@ -116,8 +117,38 @@ enum DebugTour {
         }
     }
 
+    /// `--full <folder>`: full screen in light and dark. The top bar must have the window's own color.
+    private static func full(_ model: AppModel, to folder: URL) async {
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        await wait(0.5)
+        let window = NSApp.windows.first { $0.frame.width > 700 }!
+        NSApp.activate()
+        if !window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+        model.trySample(); await wait(3)
+        for (name, look) in [("dark", NSAppearance.Name.darkAqua), ("light", .aqua)] {
+            NSApp.appearance = NSAppearance(named: look); await wait(0.8)
+            // In full screen the top bar is a window of its own. Only this app's windows are captured, never the screen.
+            guard let bar = NSApp.windows.first(where: { $0 !== window && $0.isVisible && $0.frame.width == window.frame.width && $0.frame.height < 80 }),
+                  let top = capture(CGWindowID(bar.windowNumber)), let main = capture(CGWindowID(window.windowNumber)) else { print("FAIL full screen \(name): no top bar found"); continue }
+            func color(_ image: CGImage, _ y: Double) -> String {
+                let bits = NSBitmapImageRep(cgImage: image), c = bits.colorAt(x: bits.pixelsWide / 4, y: Int(y * Double(bits.pixelsHigh)))!
+                return [c.redComponent, c.greenComponent, c.blueComponent, c.alphaComponent].map { String(format: "%02X", Int(($0 * 255).rounded())) }.joined()
+            }
+            for (n, image) in [("bar", top), ("window", main)] { try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: folder.appending(path: "full-\(name)-\(n).png")) }
+            let want = color(main, 0.12), got = Set([0.1, 0.5, 0.9].map { color(top, $0) })
+            print("\(got == [want] ? "ok  " : "FAIL") full screen \(name): the top bar has the window's color (\(got.sorted().joined(separator: ", ")), window \(want))")
+        }
+        window.toggleFullScreen(nil); await wait(1.5)
+        exit(0)
+    }
+
     static func runIfAsked(_ model: AppModel) {
         setvbuf(stdout, nil, _IOLBF, 0)
+        if let i = CommandLine.arguments.firstIndex(of: "--full"), CommandLine.arguments.count > i + 1 {
+            let folder = URL(filePath: CommandLine.arguments[i + 1])
+            Task { await full(model, to: folder) }
+            return
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--quit"), CommandLine.arguments.count > i + 1 {
             let way = CommandLine.arguments[i + 1]
             Task { await quit(model, by: way) }

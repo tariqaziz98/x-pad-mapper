@@ -11,7 +11,7 @@ struct PaddleMapperApp: App {
                 .frame(minWidth: 860, minHeight: 600)
                 .onAppear {
                     delegate.model.start()
-                    delegate.closeButtonQuits()
+                    delegate.setUpWindow()
                     #if DEBUG
                     DebugTour.runIfAsked(delegate.model)
                     #endif
@@ -29,12 +29,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var mainWindow: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true } }
 
-    /// Closing the window ends the app, so ask to quit while the window is still there. Then it can show the question,
-    /// and it stays if the answer is no or a save is running.
-    func closeButtonQuits() {
-        let button = mainWindow?.standardWindowButton(.closeButton)
-        button?.target = NSApp
-        button?.action = #selector(NSApplication.terminate(_:))
+    func setUpWindow() {
+        guard let window = mainWindow else { return }
+        // Without this, macOS mixes its own gray into the top bar in full screen.
+        window.backgroundColor = NSColor(name: nil) { look in
+            NSColor((look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? Palette.dark : .light).window)
+        }
+        // Closing the window ends the app, so ask to quit while the window is still there. Then it can show the question,
+        // and it stays if the answer is no or a save is running.
+        let close = window.standardWindowButton(.closeButton)
+        close?.target = NSApp
+        close?.action = #selector(NSApplication.terminate(_:))
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
